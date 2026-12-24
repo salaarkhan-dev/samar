@@ -259,3 +259,6 @@ html{background:#101A3A}body{background:none}
 /* On a computer too: about one screen for each scene. */
 @media(min-width:901px){.live .open{height:220svh}.live .walk{height:calc(var(--m)*70svh)}.live .spoken{height:185svh}.live .story{height:310svh}.live .pieces{height:460svh}}
 .live .out .phone{left:0;top:0}
+
+/* The Touch sounds button stands in this corner: the credits leave it room. */
+footer .credits{padding-right:170px}@media(max-width:700px){footer .credits{padding-right:72px}}
