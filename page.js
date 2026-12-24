@@ -22,35 +22,21 @@ const top_ = (list, k) => list.forEach((x, i) => { if (x.tagName !== 'VIDEO') re
 const whole = v => v.whole ||= fetch(v.src).then(x => x.ok ? x.blob() : Promise.reject()).then(b => new Promise(done => { v.addEventListener('loadeddata', done, { once: true }); v.preload = 'auto'; v.src = URL.createObjectURL(b); v.load(); })).catch(() => {});
 const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (yes) { whole(v); soon.unobserve(v); } }), { rootMargin: '900px' });
 
-// ---- Stories. In the film (`live`) the scroll chooses the step and the camera; otherwise the clip plays by itself. ----
+// ---- Stories. Nothing waits for the scroll: a clip plays by itself as it comes into view, and its steps light up in time. ----
 const root = document.documentElement, live = () => root.classList.contains('live');
-// On a phone nothing waits for the finger: the clips play by themselves as they come into view, and the page scrolls at its own natural speed.
-const drives = () => live() && wide();
-const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended && !(v.tick && drives())) (v.tick ? whole(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
+const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended) (v.tick ? whole(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
 const stories = all('.story').map(s => {
   const v = one('.screen video', s), steps = all('.step', s), segs = all('.segs button', s), again = one('.again', s), word = one('span', again), icon = one('path', again), at = steps.map(b => [+b.dataset.at, +b.dataset.to]);
-  const me = { s, v, at, n: steps.length, whole: at.at(-1)[1], auto: 0, pin: one('.pin', s), lens: one('.lens', s), row: one('.film-row', s), run: one('.run', s), cam: steps.map(b => b.dataset.cam.split(',').map(Number)) };
+  const me = { s, v, at, n: steps.length, whole: at.at(-1)[1], pin: one('.pin', s), lens: one('.lens', s), row: one('.film-row', s), run: one('.run', s), cam: steps.map(b => b.dataset.cam.split(',').map(Number)) };
   v.tick = () => {
     const t = v.currentTime; let k = 0; at.forEach(([a], i) => { if (t >= a - .02) k = i; }); me.k = k;
     steps.forEach((b, i) => { const p = clamp((t - at[i][0]) / (at[i][1] - at[i][0] - .06)); b.style.setProperty('--k', i === k ? p : 0); segs[i].style.setProperty('--k', i < k ? 1 : i === k ? p : 0); if ((i === k) !== b.hasAttribute('aria-current')) i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
   };
-  me.say = () => { const p = drives() ? !me.auto : v.paused, w = p ? (v.currentTime > .1 && (v.ended || !drives()) ? 'Play again' : 'Play') : 'Pause'; if (word.textContent === w) return; word.textContent = w; icon.setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z'); };
+  me.say = () => { const p = v.paused, w = p ? (v.ended ? 'Play again' : 'Play') : 'Pause'; if (word.textContent === w) return; word.textContent = w; icon.setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z'); };
   v.onplay = v.onpause = v.onended = () => { me.say(); v.tick(); wake(); };
-  // Play: the clip runs by itself up to `end`, and the page moves along with it.
-  me.play = async (from, end) => { stories.forEach(x => x.auto = 0); await whole(v); me.ready = true; if (from !== null) v.currentTime = from; me.auto = end; v.playbackRate = 1; me.say(); v.play().catch(() => { me.auto = 0; me.say(); }); wake(); };
-  again.onclick = () => { if (drives()) { if (me.auto) { me.auto = 0; v.pause(); me.say(); } else me.play(v.currentTime > me.whole - .15 ? 0 : null, me.whole); } else if (!v.paused) { v.stopped = true; v.pause(); } else { v.stopped = false; play(v); } };
-  const pick = async i => { if (drives()) return me.play(at[i][0] + .03, at[i][1]); v.stopped = still; await whole(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
+  again.onclick = () => { if (!v.paused) { v.stopped = true; v.pause(); } else { v.stopped = false; play(v); } };
+  const pick = async i => { v.stopped = still; await whole(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
   steps.forEach((b, i) => b.onclick = () => pick(i)); segs.forEach((b, i) => b.onclick = () => pick(i));
-  // Scrolling moves the clip: down plays it, up plays it back, still leaves it still. True while it is catching up.
-  me.follow = T => {
-    if (!me.ready) { whole(v).then(() => { me.ready = true; wake(); }); return false; }
-    const e = T - v.currentTime;
-    if (Math.abs(e) > 5) { v.pause(); if (!v.seeking) v.currentTime = T; return true; }
-    if (Math.abs(e) < .03) { if (!v.paused) v.pause(); return v.seeking; }
-    if (e > 0 && !me.seeks) { v.playbackRate = Math.min(2.4, Math.max(.2, e * 5)); if (v.paused && !me.asking) { me.asking = true; v.play().catch(x => { if (x.name === 'NotAllowedError') me.seeks = true; }).finally(() => me.asking = false); } }
-    else { if (!v.paused) v.pause(); if (!v.seeking) v.currentTime = me.seeks ? T : Math.max(T, v.currentTime - .08); }
-    return true;
-  };
   v.tick(); me.say(); soon.observe(v); near.observe(v); return me;
 });
 all('.fold video').forEach(v => near.observe(v));
@@ -111,9 +97,7 @@ function measure() {
   if (W > 900) M.px = p.closest('.lens').offsetLeft + pin.offsetLeft + p.offsetWidth / 2; else M.px = W / 2;
   stories.forEach(m => { if (W > 900) { m.from = topOf(m.s); m.len = m.s.offsetHeight - 2 * H; } else { m.from = topOf(m.row) - 78 - Math.min(22, Math.max(10, H * .024)); m.len = m.run.offsetHeight || 1; } m.pw = m.lens.offsetWidth; m.ph = m.lens.offsetHeight; m.lt = topOf(m.lens) - topOf(m.s); m.fit = m.s.id === 'pace' ? 9 : Math.max(1, (H - 126) / m.ph); });
   layWay(); grounds();
-  // Where the page takes its time: from, length, and the fewest seconds to pass through it.
   says.forEach(s => { s.y = topOf(s.el); s.h = s.el.offsetHeight; });
-  M.slow = [[0, M.open, 1.8], [M.walk, M.walkH - H, 18], ...says.map(s => [s.y, s.h - H, 3]), ...stories.map(m => [m.from, m.len, m.whole / 1.5]), [M.pieces, M.piecesH - H, 11]];
   pieces.style.setProperty('--ph', (W > 900 ? Math.min(H * .5, 480) : Math.min(H * .31, 370)) + 'px'); M.u = W > 900 ? Math.min(W * .112, H * .2) : Math.min(W * .205, H * .1); M.piecePh = W > 900 ? Math.min(H * .5, 480) : Math.min(H * .31, 370); pieces.style.setProperty('--u', M.u + 'px');
 }
 const spot = i => { const a = M.piecePh, u = M.u; if (W > 900) { const side = i % 4 < 2 ? -1 : 1, near_ = i % 4 === 1 || i % 4 === 2; return [side * (a * .23 + u * (near_ ? .72 : 1.84)), (i < 4 ? -1 : 1) * u * .56]; } return [(i % 4 - 1.5) * u * 1.12, (i < 4 ? -1 : 1) * (a / 2 + u * .5 + 14)]; };
@@ -128,7 +112,7 @@ function dayFilm(y, dt) {
   const n = chapters.length, goal = clamp((y - M.walk) / (M.walkH - H)) * n;
   if (dayQ === null || y < M.walk - H || y > M.walk + M.walkH) dayQ = goal;
   if (Math.abs(goal - dayQ) > 1.6) dayQ = goal - Math.sign(goal - dayQ) * 1;   // a jump from the menu shows only the last turn
-  const quick = wide() ? 1 : 3.5, pace = (.3 + Math.max(0, Math.abs(goal - dayQ) - .7) * .5) * quick, step = (goal - dayQ) * Math.min(1, dt * 3.2 * quick);
+  const pace = 1.05 + Math.max(0, Math.abs(goal - dayQ) - .7) * 1.75, step = (goal - dayQ) * Math.min(1, dt * 11);
   dayQ += Math.max(-dt * pace, Math.min(dt * pace, step)); const moving = Math.abs(goal - dayQ) > .002; if (!moving) dayQ = goal;
   const q = dayQ, k = Math.min(n - 1, Math.floor(q)), f = q - k, first = k === 0;
   const sky = first ? 1 : ease(part(f, 0, .66)), shot = first ? 1 : ease(part(f, .2, .68)), go = first ? 1 : ease(part(f, 0, .24)), come = first ? 1 : ease(part(f, .46, .74)), now = shot > .5 ? k : k - 1;
@@ -169,9 +153,8 @@ function draw(y, dt = .016) { under(y);
   if (film) for (const s of says) if (Math.abs(y - s.y) < s.h + H) { const p = part(y, s.y - H * .35, s.y + s.h - H * 1.3) * s.words.length; s.words.forEach((w, i) => w.style.setProperty('--o', mix(.13, 1, clamp(p - i)))); }
   if (film && !wide()) stories.forEach(m => { m.lens.style.transform = m.pin.style.transform = ''; m.pin.style.setProperty('--dim', 0); });
   if (film && wide()) stories.forEach(m => {
-    if (y < m.from - H * 1.2 || y > m.from + m.len + H * 1.6) { m.auto = 0; if (!m.v.paused) m.v.pause(); return; }
-    if (m.auto) { moving = true; if (m.v.currentTime >= m.auto - .06 || m.v.ended) { m.auto = 0; m.v.pause(); } } else if (m.follow(clamp((y - m.from) / m.len) * (m.whole - .04))) moving = true;
-    m.v.tick(); m.say(); const t = m.v.currentTime, k = m.k;
+    if (y < m.from - H * 1.2 || y > m.from + m.len + H * 1.6) return;
+    if (!m.v.paused) moving = true; m.v.tick(); const t = m.v.currentTime, k = m.k;
     const was = k ? m.cam[k - 1] : [1, 50, 50], to = m.cam[k], q = ease((t - m.at[k][0]) / Math.min(1.3, (m.at[k][1] - m.at[k][0]) * .7)), s = Math.min(m.fit, mix(was[0], to[0], q));
     let up = (mix(was[2], to[2], q) / 100 - .5) * m.ph * (1 - s); const grown = m.ph * (s - 1) / 2;   // the iPhone comes closer, but stays whole and clear of the header
     if (m.fit < 9) up = Math.max(110 - m.lt + grown, Math.min(H - 16 - m.lt - m.ph - grown, up));
@@ -186,7 +169,7 @@ function draw(y, dt = .016) { under(y);
       hills.style.opacity = turn ? 1 - (t - a) / .6 : ''; }
   }
   if (film && Math.abs(y - M.pieces) < M.piecesH + H) {   // the widgets come out one by one; then the Watch, and its Crown counts to 33
-    const goal = clamp((y - M.pieces + H * .25) / (M.piecesH - H * .9)); shownP += wide() ? Math.max(-dt * .16, Math.min(dt * .13, goal - shownP)) : (goal - shownP) * Math.min(1, dt * 9); if (Math.abs(goal - shownP) > .0005) moving = true; else shownP = goal;
+    const goal = clamp((y - M.pieces + H * .25) / (M.piecesH - H * .9)); shownP += (goal - shownP) * Math.min(1, dt * 9); if (Math.abs(goal - shownP) > .0005) moving = true; else shownP = goal;
     const p = shownP, away = ease(part(p, .47, .59));
     tiles.forEach((t, i) => { const q = ease(part(p, .05 + i * .036, .19 + i * .036)), [x, yy] = spot(i), g = q * (1 + away * .9); t.style.cssText = `transform:translate3d(${x * g}px,${yy * g}px,0) scale(${mix(.3, 1, q) * (1 - away * .15)});opacity:${clamp(q * 2.5) * (1 - part(p, .48, .57))}`; });
     pLens.style.cssText = `transform:scale(${mix(1, .82, away)});opacity:${1 - part(p, .49, .57)}`; black.style.opacity = ease(part(p, .47, .6));
@@ -226,33 +209,15 @@ sound.onclick = async () => {
 document.addEventListener('visibilitychange', () => { if (air && air.on) document.hidden ? air.ctx.suspend() : air.ctx.resume(); });
 document.addEventListener('click', e => { if (air?.on && e.target.closest('button, summary, a') && !e.target.closest('#sound, #count, .film')) touch(294, .02, .3); });
 setTimeout(() => sound.classList.add('named'), 2600); setTimeout(() => sound.classList.remove('named'), 7600);   // says its name once, then steps back
-// One loop, awake only while something moves. With a wheel or trackpad the page keeps its own pace: a hard swipe never rushes a scene.
-let y = scrollY, awake = false, last = 0, pos = 0, want = 0, own = false;
-const jump = to => scrollTo({ top: to, behavior: 'instant' }), handed = matchMedia('(hover:hover) and (pointer:fine)');
-function wheelStep(dt) {
-  if (Math.abs(scrollY - pos) > 3) { own = false; return; }   // the scrollbar, a key or a link has moved the page
-  let move = want * (1 - Math.exp(-dt * 13)); const down = move > 0;
-  for (const [from, len, secs] of M.slow) {
-    const a = down ? from : from + len, before = down ? pos < a - .5 : pos > a + .5, inside = pos >= from - .5 && pos <= from + len + .5 && (down ? pos < from + len - .5 : pos > from + .5), cap = len / secs;
-    if (before && (down ? pos + move > a : pos + move < a)) { want = Math.sign(want) * Math.min(Math.abs(want), cap * .2); move = a - pos; break; }
-    if (inside) { want = Math.sign(want) * Math.min(Math.abs(want), cap * .3); move = Math.sign(move) * Math.min(Math.abs(move), cap * dt); break; }
-  }
-  want -= move; pos = Math.max(0, Math.min(document.documentElement.scrollHeight - H, pos + move)); jump(pos); if (Math.abs(want) < .5) own = false;
-}
+// One loop, awake only while something moves. The scroll itself is always the visitor's own.
+let y = scrollY, awake = false, last = 0;
 const loop = now => {
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-  const m = stories.find(x => x.auto); if (m) { own = false; jump(pos = m.from + m.v.currentTime / (m.whole - .04) * m.len); } else if (own) wheelStep(dt);
-  const d = scrollY - y; y = own || m || Math.abs(d) < .4 || Math.abs(d) > H * 3 || !live() ? scrollY : y + d * .3;
+  const d = scrollY - y; y = Math.abs(d) < .4 || Math.abs(d) > H * 3 || !live() ? scrollY : y + d * .3;
   const more = draw(y, dt); hear();
-  if (more || own || y !== scrollY) requestAnimationFrame(loop); else awake = false;
+  if (more || y !== scrollY) requestAnimationFrame(loop); else awake = false;
 };
-const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop); } }, rest = () => stories.forEach(m => { if (m.auto) { m.auto = 0; m.v.pause(); m.say(); } });
-addEventListener('wheel', e => {
-  if (!live() || !handed.matches || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-  e.preventDefault(); rest(); const d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1);
-  if (!own) { own = true; pos = scrollY; want = 0; } if (d * want < 0) want = 0; want += d; wake();
-}, { passive: false });
-addEventListener('touchmove', rest, { passive: true }); addEventListener('keydown', e => { if (/Arrow|Page|Home|End/.test(e.key)) rest(); });
+const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(loop); } };
 let lastW = 0; const again_ = () => { if (innerWidth === lastW && Math.abs(innerHeight - H) < 130 && innerWidth < 900) return; lastW = innerWidth; measure(); draw(y = scrollY); };   // a phone's own bars may come and go without a jump
 addEventListener('scroll', wake, { passive: true }); addEventListener('resize', again_); addEventListener('load', () => { measure(); draw(y = scrollY); }); again_();
 new ResizeObserver(() => { measure(); wake(); }).observe($('main'));

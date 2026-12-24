@@ -256,3 +256,6 @@ html{background:#101A3A}body{background:none}
 /* Safari takes anything held on the screen that is wider than nine tenths of it for a toolbar, and paints its own bars in one flat colour. */
 @media(max-width:900px){.bar{left:5.8vw;right:5.8vw}.live .walk ol{width:88vw;margin-left:var(--gut);padding-inline:0}}
 @media(max-width:900px){.live .spoken{margin-bottom:calc(100svh - 132lvh)}.live .spoken+*{position:relative;z-index:1}}
+/* On a computer too: about one screen for each scene. */
+@media(min-width:901px){.live .open{height:220svh}.live .walk{height:calc(var(--m)*70svh)}.live .spoken{height:185svh}.live .story{height:310svh}.live .pieces{height:460svh}}
+.live .out .phone{left:0;top:0}
