@@ -234,7 +234,9 @@ body{background-image:url(img/grain.png?v=dad2ed7a);background-size:128px}
 @media(max-width:350px){.live .do{margin-bottom:calc(100svh - 252px - var(--air))}.live .screen{top:calc(242px + var(--air));height:calc(100svh - 252px - var(--air));margin-top:calc(252px + var(--air) - 100svh)}}
 @media(max-width:900px){.live .story{scroll-margin-top:-40px}}
 .s-finish .pin{background:#DAE3E4;--c:#1F5468}.say-finish .own-line+.own-line{color:#1F5468!important}
-/* Sound: off until asked for. Five small lines breathe while it is on. */
+.s-umrah .pin{background:#F0E2CB;--c:#83520F}.say-umrah .own-line+.own-line{color:#83520F!important}
+/* Touch sounds: off until asked for. */
 .sound{position:fixed;z-index:9;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:48px;min-width:48px;padding:0 12px;display:flex;align-items:center;justify-content:center;font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);background:#F7F0E3EB;border:0;border-radius:99px;box-shadow:0 0 0 1px #2A1F1614,0 12px 28px -16px #1A120C99;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.sound svg{overflow:visible}.sound path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transition:d .5s var(--ease)}.sound span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .5s var(--ease),opacity .3s,padding .5s var(--ease)}.sound.named span,.sound:focus-visible span{max-width:120px;opacity:1;padding-left:10px}@media(hover:hover){.sound:hover span{max-width:120px;opacity:1;padding-left:10px}}
+.sound svg{overflow:visible}.sound path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transition:d .5s var(--ease)}.sound span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .5s var(--ease),opacity .3s,padding .5s var(--ease)}.sound.named span,.sound:focus-visible span{max-width:170px;opacity:1;padding-left:10px}@media(hover:hover){.sound:hover span{max-width:170px;opacity:1;padding-left:10px}}
 .sound[aria-pressed=true]{color:var(--teal)}.menu .sound{visibility:hidden}
+@media(max-width:374px){.tabs{padding:4px}.tabs button{font-size:13.5px;padding:0 2px;letter-spacing:-.02em}}

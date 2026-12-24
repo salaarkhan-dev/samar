@@ -188,30 +188,15 @@ function draw(y, dt = .016) {
   const r = line.getBoundingClientRect(); if (r.top < H && r.bottom > 0) { const m = stories.find(x => x.s.id === 'fasts'), p = film ? clamp(m.v.currentTime / m.whole * 1.1) : still ? 1 : clamp((H * .92 - r.top) / (H * .42)), n = Math.round(p * beads.length); line.style.setProperty('--p', p); on(beads, i => i < n); $('left').textContent = beads.length - n; $('leftword').textContent = n === 8 ? 'left, and Ramadan has not begun' : n === 7 ? 'fast left' : 'fasts left'; }
   return moving;
 }
-// ---- Sound, only when asked for. The app's own wind, sea and night, very low, and now and then one soft touch. Silent beside the Quran. ----
+// ---- Touch sounds, only when asked for: one soft touch when something is tapped or the next step comes. No background sound, nothing beside the Quran. ----
 const sound = $('sound'), heard = { at: 0, sun: -1, step: '', watch: -1, round: false }; let air = null;
 const soft = (hz, much, long) => {   // a felt touch: it swells in and fades, with nothing sharp in it
   if (!air || air.ctx.state !== 'running') return; const c = air.ctx, t = c.currentTime + .01;
   [[1, 1], [2.01, .16]].forEach(([k, a]) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(much * a, t + .028); g.gain.exponentialRampToValueAtTime(.0001, t + long / Math.sqrt(k)); o.connect(g).connect(air.veil); o.start(t); o.stop(t + long + .05); });
 };
 const touch = (hz = 392, much = .035, long = .5) => { const now = performance.now(); if (now - heard.at < 420) return; heard.at = now; soft(hz, much, long); };   // never two in a row
-function wantAir() {   // which air belongs to what is on the screen
-  if (y < M.spoken - H * .5) return dayQ > 3.6 && y > M.walk ? ['night', .8] : ['wind', 1];
-  const m = stories.find(m => y > m.from - H * .5 && y < m.from + m.len + H * .5), id = m && m.s.id;
-  if (id === 'rakah' || id === 'finish') return ['', 0]; if (id === 'rest') return ['sea', .9]; if (id === 'pace') return ['night', .45];
-  if (Math.abs(y + H / 2 - M.pieces - M.piecesH / 2) < M.piecesH / 2) return ['sea', .6];
-  return y > document.documentElement.scrollHeight - H * 2.2 ? ['night', .8] : ['wind', .5];
-}
-async function breathe(name) {   // one loop, its end folded into its beginning
-  if (air.loops[name]) return; const g = air.ctx.createGain(); g.gain.value = 0; g.connect(air.main); air.loops[name] = g;
-  try { const b = await air.ctx.decodeAudioData(await (await fetch(`sound/${name}.m4a`)).arrayBuffer()), fold = 4; let at = air.ctx.currentTime;
-    const next = () => { while (at < air.ctx.currentTime + 12) { const s = air.ctx.createBufferSource(), f = air.ctx.createGain(); s.buffer = b; f.gain.setValueAtTime(0, at); f.gain.linearRampToValueAtTime(1, at + fold); f.gain.setValueAtTime(1, at + b.duration - fold); f.gain.linearRampToValueAtTime(0, at + b.duration); s.connect(f).connect(g); s.start(at); at += b.duration - fold; } };
-    next(); setInterval(() => air.ctx.state === 'running' && next(), 4000);
-  } catch { delete air.loops[name]; }
-}
 function hear() {
   if (!air || air.ctx.state !== 'running' || !air.on) return;
-  const [name, much] = wantAir(); if (name + much !== air.now) { air.now = name + much; if (name) breathe(name); const t = air.ctx.currentTime; for (const k in air.loops) air.loops[k].gain.setTargetAtTime(k === name ? much : 0, t, 1.1); }
   if (!live()) return;
   if (y < M.spoken && dayQ !== null && way) { const k = Math.floor(along(dayQ) + .02); if (k !== heard.sun) { if (heard.sun >= 0 && y > M.walk) touch([262, 294, 330, 294, 262, 220][k], .04, 1.1); heard.sun = k; } }
   const m = stories.find(m => y > m.from && y < m.from + m.len); if (m && m.s.id !== 'rakah' && m.s.id !== 'finish') {
@@ -221,8 +206,8 @@ function hear() {
 }
 const lines = yes => one('path', sound).setAttribute('d', yes ? 'M2 6v4M7 3v10M12 5v6M17 1.5v13M22 6v4' : 'M2 8v0M7 8v0M12 8v0M17 8v0M22 8v0');
 sound.onclick = async () => {
-  const yes = sound.getAttribute('aria-pressed') !== 'true'; sound.setAttribute('aria-pressed', yes); one('span', sound).textContent = yes ? 'Listening' : 'Listen'; lines(yes);
-  if (!air) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ctx = new A(), main = ctx.createGain(), veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 900; main.gain.value = 0; veil.connect(main); main.connect(ctx.destination); air = { ctx, main, veil, loops: {}, now: '' }; }
+  const yes = sound.getAttribute('aria-pressed') !== 'true'; sound.setAttribute('aria-pressed', yes); one('span', sound).textContent = yes ? 'Touch sounds on' : 'Touch sounds'; lines(yes);
+  if (!air) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ctx = new A(), main = ctx.createGain(), veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = 900; main.gain.value = 0; veil.connect(main); main.connect(ctx.destination); air = { ctx, main, veil }; }
   air.on = yes; if (yes) await air.ctx.resume(); air.main.gain.setTargetAtTime(yes ? .4 : 0, air.ctx.currentTime, yes ? .7 : .25);
   if (yes) { hear(); soft(262, .04, 1.2); } else setTimeout(() => !air.on && air.ctx.suspend(), 1400);
 };
@@ -281,7 +266,7 @@ openTab(tabs[0]);
 const films = all('.film');
 films.forEach(f => { const v = one('video', f), b = one('button', f), name = one('h3', f).textContent;
   b.onclick = () => { if (v.paused) { films.forEach(x => x !== f && one('video', x).pause()); v.play(); } else v.pause(); };
-  v.onplay = v.onpause = () => { if (air?.on) air.main.gain.setTargetAtTime(v.paused ? .4 : 0, air.ctx.currentTime, .4); b.classList.toggle('playing', !v.paused); b.setAttribute('aria-label', (v.paused ? 'Play' : 'Pause') + ' the film ' + name); };
+  v.onplay = v.onpause = () => { b.classList.toggle('playing', !v.paused); b.setAttribute('aria-label', (v.paused ? 'Play' : 'Pause') + ' the film ' + name); };
   v.onended = () => { v.load(); b.classList.remove('playing'); b.setAttribute('aria-label', 'Play the film ' + name); };
 });
 
