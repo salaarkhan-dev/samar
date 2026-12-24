@@ -240,3 +240,19 @@ body{background-image:url(img/grain.png?v=dad2ed7a);background-size:128px}
 .sound svg{overflow:visible}.sound path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transition:d .5s var(--ease)}.sound span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .5s var(--ease),opacity .3s,padding .5s var(--ease)}.sound.named span,.sound:focus-visible span{max-width:170px;opacity:1;padding-left:10px}@media(hover:hover){.sound:hover span{max-width:170px;opacity:1;padding-left:10px}}
 .sound[aria-pressed=true]{color:var(--teal)}.menu .sound{visibility:hidden}
 @media(max-width:374px){.tabs{padding:4px}.tabs button{font-size:13.5px;padding:0 2px;letter-spacing:-.02em}}
+/* Under the bars of a phone's browser. Safari fills its bars with the ground of `body`, unless what is held there is clearly taller than the screen: then the scene itself runs through under the glass. So the ground belongs to the scenes, and every held scene on a phone is a third longer. */
+html{background:#101A3A}body{background:none}
+.paper,.live .after-stories{background:var(--page) url(img/grain.png?v=dad2ed7a) 0 0/128px}
+.day{isolation:isolate}.behind{z-index:-1}
+@media(max-width:900px){.behind{bottom:calc(100svh - 132lvh)}.skies,.live .open .pin,.live .spoken .pin,.live .pieces .pin{height:132lvh}.live .spoken .pin{padding-bottom:calc(132lvh - 100svh)}.live .out{inset:0 0 auto;height:100svh}}
+@media(max-width:900px){.skies,.live .spoken .pin,.live .pieces .pin{top:-72px;height:calc(132lvh + 72px)}.live .open .pin{top:-72px;height:calc(132lvh + 72px);padding-top:178px;margin-top:-72px}.live .spoken .pin{padding-top:72px;background:inherit}.hold{width:82%;margin-inline:auto}.live .out{top:72px}.live .line-a,.live .line-b{top:calc(72px + clamp(100px,13.5svh,142px))}
+.live .out .lens,.live .tiles li{top:68%}.live .line-a .cost{font-size:13px;gap:6px 10px;margin-top:10px}}
+@media(min-width:360px) and (max-width:900px){.live .line-a .cost{flex-wrap:nowrap;white-space:nowrap}}
+/* Every iPhone gets its width from its height by itself; Safari otherwise keeps the picture's own width and the iPhone stands at the left. */
+.lens{display:grid;justify-items:center}.open .phone{width:calc(min(78svh,780px)*1206/2622)}
+@media(max-width:900px){.open .phone{width:min(74vw,350px)}.live .open .phone{width:calc(min(54svh,520px)*1206/2622)}}
+/* A phone scrolls at its own speed: every scene holds for about one swipe, never longer. */
+@media(max-width:900px){.live .open{height:calc(95svh + 132lvh)}.live .walk{height:calc(var(--m)*62svh)}.live .spoken{height:calc(60svh + 132lvh)}.live .run{height:55svh}.live .pieces{height:calc(300svh + 132lvh)}}
+/* Safari takes anything held on the screen that is wider than nine tenths of it for a toolbar, and paints its own bars in one flat colour. */
+@media(max-width:900px){.bar{left:5.8vw;right:5.8vw}.live .walk ol{width:88vw;margin-left:var(--gut);padding-inline:0}}
+@media(max-width:900px){.live .spoken{margin-bottom:calc(100svh - 132lvh)}.live .spoken+*{position:relative;z-index:1}}
