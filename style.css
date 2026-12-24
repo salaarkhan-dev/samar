@@ -1,5 +1,5 @@
-@font-face{font-family:"Schibsted Grotesk";src:url(fonts/SchibstedGrotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:Messiri;src:url(fonts/ElMessiri.woff) format("woff");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Schibsted Grotesk";src:url(fonts/SchibstedGrotesk.woff2?v=f25c0b73) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Messiri;src:url(fonts/ElMessiri.woff?v=50616fc8) format("woff");font-weight:400 700;font-display:swap}
 /* The app's own Cream theme (Palette.swift): cream paper, dark brown words and buttons, teal. White for cards, blue only in the skies.
    Round paper lies over painted skies, as every page of the app does. */
 :root{--page:#F7F0E3;--tile:#EBE0CD;--card:#FFFDF8;--ink:#2A1F16;--soft:#43362A;--quiet:#66584A;--rule:#2A1F1624;--light:#FBF6EC;--amber:#F3C37E;--teal:#1D6470;--rust:#994018;--green:#11665B;--night:#0E1634;--c:var(--teal);
@@ -199,18 +199,18 @@ html{overflow-x:clip}.live .open .pin{width:100%;padding-inline:max(var(--gut),(
 .phone>.glass{inset:0!important;z-index:3!important;border-radius:15.4%/7.08%;background:linear-gradient(118deg,#FFFFFF1F,#FFFFFF08 17%,#FFFFFF00 17.4%);box-shadow:inset 0 0 0 .5px #0009,inset 0 0 5px #0000004D}
 .deep .phone>.body,.day .phone>.body,.pieces .phone>.body{box-shadow:inset 0 0 0 .6px #4A443C,inset 0 1.4px 1px #FFF6E6CC,inset 0 -1.4px 1px #4A443CB3,0 30px 50px -18px #000000B3,0 80px 110px -50px #000}
 /* Paper and grain. */
-body{background-image:url(img/grain.png);background-size:128px}
-.story .pin::before,.plate::after,.price::before,.try .over::after{content:"";position:absolute;inset:0;background:url(img/grain.png) 0 0/128px;pointer-events:none;border-radius:inherit}
+body{background-image:url(img/grain.png?v=dad2ed7a);background-size:128px}
+.story .pin::before,.plate::after,.price::before,.try .over::after{content:"";position:absolute;inset:0;background:url(img/grain.png?v=dad2ed7a) 0 0/128px;pointer-events:none;border-radius:inherit}
 .story .pin::before,.price::before{z-index:-1}.story .pin::before{z-index:-1}
-.skies::after{background:linear-gradient(90deg,#101A3A8C,#101A3A00 62%),url(img/grain.png) 0 0/128px}
-@media(max-width:900px){.skies::after{background:linear-gradient(#101A3A99,#101A3A1F 60%),url(img/grain.png) 0 0/128px}}
+.skies::after{background:linear-gradient(90deg,#101A3A8C,#101A3A00 62%),url(img/grain.png?v=dad2ed7a) 0 0/128px}
+@media(max-width:900px){.skies::after{background:linear-gradient(#101A3A99,#101A3A1F 60%),url(img/grain.png?v=dad2ed7a) 0 0/128px}}
 @media(min-width:901px){.hold .clock{margin-left:34px}}
 @media(min-width:901px) and (max-height:980px){.live .s-fasts .step:not([aria-current]) span{display:none}.live .s-fasts .thread{padding-bottom:12px}}
 .hills{position:absolute;z-index:-1;inset:auto 0 0;width:100%;height:62%;pointer-events:none;-webkit-mask:linear-gradient(90deg,#0003,#0005 42%,#000 66%);mask:linear-gradient(90deg,#0003,#0005 42%,#000 66%)}
 @media(max-width:900px){.hills{height:420px;-webkit-mask:none;mask:none;opacity:.6}.live .hills{inset:auto -20px -8px;width:calc(100% + 40px);height:62%;-webkit-mask:linear-gradient(#0000,#000 22%);mask:linear-gradient(#0000,#000 22%)}}
 
 /* The spoken pages: what people say on cream, then the answer, one word lighting up after the other. */
-.live .spoken{height:250svh;background:var(--page) url(img/grain.png) 0 0/128px}.say-rakah .own-line+.own-line{color:#34498A!important}.say-pace .own-line+.own-line{color:#8A5A12!important}.say-price .own-line+.own-line{color:var(--green)!important}
+.live .spoken{height:250svh;background:var(--page) url(img/grain.png?v=dad2ed7a) 0 0/128px}.say-rakah .own-line+.own-line{color:#34498A!important}.say-pace .own-line+.own-line{color:#8A5A12!important}.say-price .own-line+.own-line{color:var(--green)!important}
 .live .story+.spoken{border-radius:var(--r) var(--r) 0 0}@media(max-width:900px){.live .story+.spoken{border-radius:0}.live .spoken{height:220svh}}
 
 /* A companion: what you ask yourself, small, above what takes it off your mind. */
