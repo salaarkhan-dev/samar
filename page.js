@@ -9,7 +9,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Pictures come before you do: three screens ahead, so an iPhone is never empty when it arrives. Its tiny picture stands in until then. ----
 const ahead = new IntersectionObserver(l => l.forEach(({ target: x, isIntersecting: yes }) => { if (!yes) return; ahead.unobserve(x); bring(x); }), { rootMargin: '320% 50%' });
-const bring = x => { if (x.dataset.poster) { x.poster = x.dataset.poster; delete x.dataset.poster; } else x.loading = 'eager'; };
+const bring = x => { if (x.dataset.poster) { x.poster = x.dataset.poster; delete x.dataset.poster; } else { x.fetchPriority = 'high'; x.loading = 'eager'; } };
 // Cards that are swiped come all together, and the first two of every other part with them.
 const cards = p => all('.items .phone img, .items .phone video', p), rows = new IntersectionObserver(l => l.forEach(({ target: t, isIntersecting: yes }) => { if (yes) { rows.unobserve(t); all('.pick', t).forEach(p => cards(p).slice(0, p.hidden ? 2 : 99).forEach(bring)); } }), { rootMargin: '250% 0px' });
 const fetchSoon = () => { all('img[loading=lazy], video[data-poster]').forEach(x => { if (!x.closest('.items')) ahead.observe(x); }); all('.duel, .all').forEach(x => rows.observe(x)); };
@@ -26,13 +26,15 @@ all('.phone video').forEach(watch);
 // In a pile of pictures only the one on top plays, from its beginning.
 const top_ = (list, k) => list.forEach((x, i) => { if (x.tagName !== 'VIDEO') return; if (i === k && !still) { x.currentTime = 0; play(x); } else x.pause(); });
 
-// A clip is fetched whole when its story comes near, so that every step can be reached at once.
-const whole = v => v.whole ||= fetch(v.src).then(x => x.ok ? x.blob() : Promise.reject()).then(b => new Promise(done => { v.addEventListener('loadeddata', done, { once: true }); v.preload = 'auto'; v.src = URL.createObjectURL(b); v.load(); })).catch(() => {});
-const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (yes) { whole(v); soon.unobserve(v); } }), { rootMargin: '220% 0px' });
+// A clip streams: it plays while it still comes, and a step is asked for by itself. Only the next one gets ready, and only
+// after the pictures around it, so that they never wait for it.
+const ready = v => v.ready ||= new Promise(done => { if (v.readyState >= 2) return done(); v.addEventListener('loadeddata', done, { once: true }); v.addEventListener('error', done, { once: true }); v.preload = 'auto'; v.load(); });
+const calm = () => Promise.all(all('img').filter(x => x.loading !== 'lazy' && !x.complete).map(x => new Promise(done => { x.addEventListener('load', done, { once: true }); x.addEventListener('error', done, { once: true }); setTimeout(done, 4000); })));
+const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (yes) { soon.unobserve(v); calm().then(() => ready(v)); } }), { rootMargin: '110% 0px' });
 
 // ---- Stories. Nothing waits for the scroll: a clip plays by itself as it comes into view, and its steps light up in time. ----
 const root = document.documentElement, live = () => root.classList.contains('live');
-const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended) (v.tick ? whole(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
+const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended) (v.tick ? ready(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
 const stories = all('.story').map(s => {
   const v = one('.screen video', s), steps = all('.step', s), segs = all('.segs button', s), again = one('.again', s), word = one('span', again), icon = one('path', again), at = steps.map(b => [+b.dataset.at, +b.dataset.to]);
   const me = { s, v, at, n: steps.length, whole: at.at(-1)[1], pin: one('.pin', s), lens: one('.lens', s), row: one('.film-row', s), run: one('.run', s), cam: steps.map(b => b.dataset.cam.split(',').map(Number)) };
@@ -43,7 +45,7 @@ const stories = all('.story').map(s => {
   me.say = () => { const p = v.paused, w = p ? (v.ended ? 'Play again' : 'Play') : 'Pause'; if (word.textContent === w) return; word.textContent = w; icon.setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z'); };
   v.onplay = v.onpause = v.onended = () => { me.say(); v.tick(); wake(); };
   again.onclick = () => { if (!v.paused) { v.stopped = true; v.pause(); } else { v.stopped = false; play(v); } };
-  const pick = async i => { v.stopped = still; await whole(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
+  const pick = async i => { v.stopped = still; await ready(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
   steps.forEach((b, i) => b.onclick = () => pick(i)); segs.forEach((b, i) => b.onclick = () => pick(i));
   v.tick(); me.say(); soon.observe(v); near.observe(v); return me;
 });
