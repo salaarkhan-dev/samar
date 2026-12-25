@@ -262,3 +262,28 @@ html{background:#101A3A}body{background:none}
 
 /* The Touch sounds button stands in this corner: the credits leave it room. */
 footer .credits{padding-right:170px}@media(max-width:700px){footer .credits{padding-right:72px}}
+
+/* ---- On a phone the features and the comparison are cards to swipe: the six parts stay in sight above them, nothing opens or closes. ---- */
+.dots{display:none}
+@media(max-width:900px){
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:22px;padding:0;background:none;border-radius:0;justify-self:stretch}
+.tabs button{min-height:52px;padding:0 6px;font-size:17px;letter-spacing:-.02em;border-radius:18px;background:var(--tile)}
+.pick{display:block;margin-top:16px}
+.items{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(-1*var(--gut));padding:2px var(--gut) 4px;scroll-padding-inline:var(--gut)}
+.items::-webkit-scrollbar{display:none}
+.item,.item.on{flex:0 0 min(84%,400px);scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;background:var(--card);border-radius:28px;padding:24px 22px 26px;overflow:hidden}
+.item h3 button,.item.on h3 button{min-height:0;padding:0;font-size:23px;line-height:1.14;letter-spacing:-.03em;color:var(--ink);cursor:default;pointer-events:none;align-items:flex-start}
+.item h3 button>i{display:none}.item h3 .tag{margin-left:auto;margin-top:2px}
+.fold,.on>.fold{display:flex;flex:1;margin-top:10px}.fold>div{display:flex;flex-direction:column;flex:1;min-width:0;visibility:visible;padding:0;overflow:visible}
+.fold>div>p{padding-bottom:20px;font-size:17px;line-height:1.42}
+.fold .phone.own{width:auto;height:min(46svh,400px);margin:auto auto 0}
+.fold .both{margin-top:auto;padding:6px 0 0;gap:18px}.fold .both .phone{max-width:none;width:46%}.fold .both .plain{width:41%}
+.dots{display:flex;justify-content:center;gap:7px;padding-top:18px}.dots i{width:7px;height:7px;border-radius:99px;background:var(--ink);opacity:.2;transition:width .3s var(--ease),opacity .3s}.dots .on{width:22px;opacity:.75}
+}
+/* Questions: a clear sign that says open or closed, and room for a thumb. */
+.ask summary{min-height:60px}
+/* The Quran on an iPad. */
+.s-listen .pin{background:#DFE5D8;--c:#3C5A41}.say-listen .own-line+.own-line{color:#3C5A41!important}
+.book{position:relative;z-index:1;padding-block:var(--pad);background:var(--page) url(img/grain.png?v=dad2ed7a) 0 0/128px}.book .top{text-align:center;justify-items:center}.book h2{margin-inline:auto}.book .lead{margin-inline:auto}
+.ipad{width:min(100%,1080px);margin:clamp(28px,4vw,56px) auto 0;padding:clamp(9px,1.7vw,20px);border-radius:clamp(20px,3.2vw,40px);background:#0B0B0C;box-shadow:0 0 0 1px #1E1C1A,0 0 0 2.5px #A9A298,0 0 0 3.5px #5E5952,0 60px 90px -50px #1A120CB3}
+.ipad img{display:block;width:100%;height:auto;border-radius:clamp(11px,1.7vw,22px)}

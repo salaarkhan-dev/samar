@@ -2,10 +2,18 @@
 const $ = id => document.getElementById(id), one = (q, el = document) => el.querySelector(q), all = (q, el = document) => [...el.querySelectorAll(q)];
 const now = new Date(), h = now.getHours() + now.getMinutes() / 60;
 const hours = [[4.5, 'dusk'], [6.5, 'dawn'], [8, 'sunrise'], [11, 'morning'], [14, 'noon'], [16, 'afternoon'], [17.5, 'gold'], [19.5, 'maghrib'], [25, 'dusk']];
-const asked = new URLSearchParams(location.search).get('sky'), outside = `img/sky-${hours.some(x => x[1] === asked) ? asked : hours.find(x => h < x[0])[1]}.jpg`;
+const asked = new URLSearchParams(location.search).get('sky'), outside = `img/sky-${hours.some(x => x[1] === asked) ? asked : hours.find(x => h < x[0])[1]}.webp`;
 one('.skies .sky').src = outside;
 const clamp = x => Math.min(1, Math.max(0, x)), on = (list, test) => list.forEach((x, i) => x.classList.toggle('on', test(i))), wide = () => innerWidth > 900;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Pictures come before you do: three screens ahead, so an iPhone is never empty when it arrives. Its tiny picture stands in until then. ----
+const ahead = new IntersectionObserver(l => l.forEach(({ target: x, isIntersecting: yes }) => { if (!yes) return; ahead.unobserve(x); bring(x); }), { rootMargin: '320% 50%' });
+const bring = x => { if (x.dataset.poster) { x.poster = x.dataset.poster; delete x.dataset.poster; } else x.loading = 'eager'; };
+// Cards that are swiped come all together, and the first two of every other part with them.
+const cards = p => all('.items .phone img, .items .phone video', p), rows = new IntersectionObserver(l => l.forEach(({ target: t, isIntersecting: yes }) => { if (yes) { rows.unobserve(t); all('.pick', t).forEach(p => cards(p).slice(0, p.hidden ? 2 : 99).forEach(bring)); } }), { rootMargin: '250% 0px' });
+const fetchSoon = () => { all('img[loading=lazy], video[data-poster]').forEach(x => { if (!x.closest('.items')) ahead.observe(x); }); all('.duel, .all').forEach(x => rows.observe(x)); };
+document.readyState === 'complete' ? fetchSoon() : addEventListener('load', fetchSoon);
 
 // ---- Clips. A soft dot shows where a finger taps. ----
 const play = v => { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); };
@@ -20,7 +28,7 @@ const top_ = (list, k) => list.forEach((x, i) => { if (x.tagName !== 'VIDEO') re
 
 // A clip is fetched whole when its story comes near, so that every step can be reached at once.
 const whole = v => v.whole ||= fetch(v.src).then(x => x.ok ? x.blob() : Promise.reject()).then(b => new Promise(done => { v.addEventListener('loadeddata', done, { once: true }); v.preload = 'auto'; v.src = URL.createObjectURL(b); v.load(); })).catch(() => {});
-const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (yes) { whole(v); soon.unobserve(v); } }), { rootMargin: '900px' });
+const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (yes) { whole(v); soon.unobserve(v); } }), { rootMargin: '220% 0px' });
 
 // ---- Stories. Nothing waits for the scroll: a clip plays by itself as it comes into view, and its steps light up in time. ----
 const root = document.documentElement, live = () => root.classList.contains('live');
@@ -207,7 +215,7 @@ sound.onclick = async () => {
   if (yes) { hear(); soft(262, .04, 1.2); } else setTimeout(() => !air.on && air.ctx.suspend(), 1400);
 };
 document.addEventListener('visibilitychange', () => { if (air && air.on) document.hidden ? air.ctx.suspend() : air.ctx.resume(); });
-document.addEventListener('click', e => { if (air?.on && e.target.closest('button, summary, a') && !e.target.closest('#sound, #count, .film')) touch(294, .02, .3); });
+document.addEventListener('click', e => { if (air?.on && e.target.closest('button, a') && !e.target.closest('#sound, #count, .film, .pick, summary')) touch(294, .02, .3); });
 setTimeout(() => sound.classList.add('named'), 2600); setTimeout(() => sound.classList.remove('named'), 7600);   // says its name once, then steps back
 // One loop, awake only while something moves. The scroll itself is always the visitor's own.
 let y = scrollY, awake = false, last = 0;
@@ -231,11 +239,16 @@ all('a[href^="#c"]').forEach(a => a.addEventListener('click', e => { const i = +
 all('.pick').forEach(p => {
   const items = all('.item', p), piles = all('.stage .phone, .plate .phone', p).map(x => all(':scope > img, :scope > video, :scope > .mock', x));
   const open = k => { on(items, i => i === k); items.forEach((x, i) => one('button', x).setAttribute('aria-expanded', i === k)); piles.forEach(l => { on(l, i => i === k); if (wide()) top_(l, k); }); };
-  items.forEach((item, k) => one('button', item).onclick = () => {
-    open(k); if (!wide()) setTimeout(() => { const y = item.getBoundingClientRect().top; if (y < 80) scrollBy({ top: y - 90, behavior: still ? 'auto' : 'smooth' }); }, 420);
-  });
+  // On a computer: a list that opens, and closes again with a second click; the picture beside it stays.
+  items.forEach((item, k) => one('button', item).onclick = () => { if (!wide()) return; if (item.classList.contains('on')) { item.classList.remove('on'); one('button', item).setAttribute('aria-expanded', false); } else open(k); });
+  // On a phone: cards to swipe. Nothing opens or closes, and small dots say how many there are.
+  const row = one('.items', p), dots = Object.assign(document.createElement('div'), { className: 'dots' }); dots.setAttribute('aria-hidden', 'true'); dots.append(...items.map(() => document.createElement('i'))); row.after(dots);
+  const at = () => { const mid = row.scrollLeft + row.clientWidth / 2, end = row.scrollWidth - row.clientWidth, k = row.scrollLeft < 8 ? 0 : row.scrollLeft > end - 8 ? items.length - 1 : items.reduce((b, x, i) => Math.abs(x.offsetLeft + x.offsetWidth / 2 - mid) < Math.abs(items[b].offsetLeft + items[b].offsetWidth / 2 - mid) ? i : b, 0); on([...dots.children], i => i === k); };
+  row.addEventListener('scroll', at, { passive: true }); p.first = () => { row.scrollLeft = 0; at(); }; at();
+  const shape = () => items.forEach(x => { const b = one('button', x); if (wide()) { b.removeAttribute('tabindex'); b.setAttribute('aria-expanded', x.classList.contains('on')); } else { b.tabIndex = -1; b.removeAttribute('aria-expanded'); } });
+  shape(); matchMedia('(max-width:900px)').addEventListener('change', shape);
 });
-const tabs = all('[role=tab]'), openTab = (tab, focus) => { tabs.forEach(t => { const yes = t === tab; t.setAttribute('aria-selected', yes); t.tabIndex = yes ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !yes; }); if (focus) tab.focus(); };
+const tabs = all('[role=tab]'), openTab = (tab, focus) => { tabs.forEach(t => { const yes = t === tab; t.setAttribute('aria-selected', yes); t.tabIndex = yes ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !yes; }); if (focus) tab.focus(); const part = $(tab.getAttribute('aria-controls')); part.first?.(); if (tab !== tabs[0] || tab.used) cards(part).forEach(bring); tab.used = true; };
 tabs.forEach((t, i) => { t.onclick = () => openTab(t); t.onkeydown = e => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); openTab(tabs[(to + tabs.length) % tabs.length], true); } }; });
 openTab(tabs[0]);
 
