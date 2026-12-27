@@ -16,13 +16,14 @@ const fetchSoon = () => all('img[loading=lazy], video[data-poster]').forEach(x =
 document.readyState === 'complete' ? fetchSoon() : addEventListener('load', fetchSoon);
 
 // ---- Clips. A soft dot shows where a finger taps. ----
+const SLOW = .8, BREATH = 1100;   // clips run a little slower than life, and rest after each step, so there is time to read
 const play = v => { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); };
 all('video[data-taps]').forEach(v => {
   const dot = Object.assign(document.createElement('i'), { className: 'finger' }), list = v.dataset.taps.split(';').map(t => t.split(',').map(Number)); let last = 0;
   v.taps = () => { const t = v.currentTime; for (const [at, x, y] of list) if (last < at - .3 && t >= at - .3 && t < at + .4) { v.after(dot); dot.style.cssText = `left:${x}%;top:${y}%`; dot.classList.remove('tap'); void dot.offsetWidth; dot.classList.add('tap'); } last = t; };
 });
 const watch = v => { const f = () => { v.taps?.(); v.tick?.(); if (!v.paused) requestAnimationFrame(f); }; v.addEventListener('play', f); v.addEventListener('seeked', () => v.tick?.()); };
-all('.phone video').forEach(watch);
+all('.phone video, .case video').forEach(v => { v.defaultPlaybackRate = v.playbackRate = SLOW; watch(v); });
 // In a pile of pictures only the one on top plays, from its beginning.
 const top_ = (list, k) => list.forEach((x, i) => { if (x.tagName !== 'VIDEO') return; if (i === k && !still) { x.currentTime = 0; play(x); } else x.pause(); });
 
@@ -34,18 +35,20 @@ const soon = new IntersectionObserver(l => l.forEach(({ target: v, isIntersectin
 
 // ---- Stories. Nothing waits for the scroll: a clip plays by itself as it comes into view, and its steps light up in time. ----
 const root = document.documentElement, live = () => root.classList.contains('live');
-const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended) (v.tick ? ready(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
+const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: yes }) => { if (v.tick && live()) return; if (!yes) v.pause(); else if (!still && !v.stopped && !v.ended) (v.tick ? ready(v) : Promise.resolve()).then(() => { const r = v.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && !v.stopped && v.paused) play(v); }); }), { threshold: .5 });
 const stories = all('.story').map(s => {
   const v = one('.screen video', s), steps = all('.step', s), segs = all('.segs button', s), again = one('.again', s), word = one('span', again), icon = one('path', again), at = steps.map(b => [+b.dataset.at, +b.dataset.to]);
-  const me = { s, v, at, n: steps.length, whole: at.at(-1)[1], pin: one('.pin', s), lens: one('.lens', s), row: one('.film-row', s), run: one('.run', s), cam: steps.map(b => b.dataset.cam.split(',').map(Number)) };
+  const me = { held: -1, rest: 0, s, v, at, n: steps.length, whole: at.at(-1)[1], pin: one('.pin', s), lens: one('.lens', s), row: one('.film-row', s), run: one('.run', s), cam: steps.map(b => b.dataset.cam.split(',').map(Number)) };
   v.tick = () => {
-    const t = v.currentTime; let k = 0; at.forEach(([a], i) => { if (t >= a - .02) k = i; }); me.k = k;
+    const t = v.currentTime; let k = 0; at.forEach(([a], i) => { if (t >= a - .02) k = i; }); me.k = k; if (me.held > k) me.held = -1;
+    if (!v.paused && k < me.n - 1 && me.held < k && t >= at[k][1] - .07) { me.held = k; me.rest = setTimeout(() => { me.rest = 0; play(v); }, BREATH); v.pause(); }
     steps.forEach((b, i) => { const p = clamp((t - at[i][0]) / (at[i][1] - at[i][0] - .06)); b.style.setProperty('--k', i === k ? p : 0); segs[i].style.setProperty('--k', i < k ? 1 : i === k ? p : 0); if ((i === k) !== b.hasAttribute('aria-current')) i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
   };
-  me.say = () => { const p = v.paused, w = p ? (v.ended ? 'Play again' : 'Play') : 'Pause'; if (word.textContent === w) return; word.textContent = w; icon.setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z'); };
+  me.say = () => { const p = v.paused && !me.rest, w = p ? (v.ended ? 'Play again' : 'Play') : 'Pause'; if (word.textContent === w) return; word.textContent = w; icon.setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z'); };
   v.onplay = v.onpause = v.onended = () => { me.say(); v.tick(); wake(); };
-  again.onclick = () => { if (!v.paused) { v.stopped = true; v.pause(); } else { v.stopped = false; play(v); } };
-  const pick = async i => { v.stopped = still; await ready(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
+  me.hush = () => { clearTimeout(me.rest); me.rest = 0; v.pause(); me.say(); };
+  again.onclick = () => { if (!v.paused || me.rest) { v.stopped = true; me.hush(); } else { v.stopped = false; play(v); } };
+  const pick = async i => { v.stopped = still; clearTimeout(me.rest); me.rest = 0; me.held = i - 1; await ready(v); v.currentTime = still ? at[i][1] - .4 : at[i][0] + .03; if (!still) v.play().catch(() => {}); };
   steps.forEach((b, i) => b.onclick = () => pick(i)); segs.forEach((b, i) => b.onclick = () => pick(i));
   v.tick(); me.say(); soon.observe(v); near.observe(v); return me;
 });
@@ -95,21 +98,26 @@ function grounds() {
   const of = el => { const c = getComputedStyle(el).backgroundColor; return /, 0\)$|transparent/.test(c) ? '' : c; };
   scenes = all('main > section, main .paper > section, footer').map(el => { const pin = one(':scope > .pin', el), c = (el.id !== 'top' && pin && of(pin)) || of(el) || of(document.body); if (pin && el.classList.contains('story')) pin.style.boxShadow = live() ? `0 170px ${c}` : ''; return { y: topOf(el), c }; });
 }
+// At the very top a phone's own bar takes the colour the sky has there.
+let above = ''; { const x = land_sky(), look = () => { try { const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); c.drawImage(x, 0, 0, x.naturalWidth, 6, 0, 0, 1, 1); const [r, g, b] = c.getImageData(0, 0, 1, 1).data, k = [.82, .83, .89]; above = `rgb(${[r, g, b].map((v, i) => Math.round(v * k[i])).join()})`; wake(); } catch {} }; x.addEventListener('load', look, { once: true }); }
+function land_sky() { return one('.skies .hour .far-off'); }
 function under(y) {
-  let c = ''; for (const s of scenes) if (s.y <= y + H - 40) c = s.c; if (!c || c === ground) return;
+  let c = ''; for (const s of scenes) if (s.y <= y + H - 40) c = s.c; if (y < H && above) c = above; if (!c || c === ground) return;
   ground = c; root.style.backgroundColor = c; inBar.content = c;
 }
 function measure() {
   H = innerHeight; W = innerWidth; root.classList.toggle('live', !still && H >= 560);
   const p = openPhone; let x = 0, y = 0; for (let e = p; e && e !== open_; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const pin = one('.pin', open_);
   if (hills) { const home = wide() || !root.classList.contains('live') ? pace.pin : one('.screen', pace.s); if (hills.parentNode !== home) home.prepend(hills); }   // on a phone the hills stay with the Watch
-  M = { open: open_.offsetHeight - H, px: pin.getBoundingClientRect().left + p.offsetLeft + p.offsetWidth / 2, py: y - topOf(open_) % 1 + p.offsetHeight / 2, pw: p.offsetWidth, ph: p.offsetHeight, walk: topOf(walk), walkH: walk.offsetHeight, ch: chapters.map(c => topOf(c) + c.offsetHeight / 2), spoken: topOf(spoken), spokenH: spoken.offsetHeight };
+  openLens.style.transformOrigin = `${p.offsetLeft + p.offsetWidth / 2}px ${p.offsetTop + p.offsetHeight / 2}px`;
+  M = { open: open_.offsetHeight - (live() && W <= 900 ? Math.max(H, pin.offsetHeight - 72) : H), px: pin.getBoundingClientRect().left + p.offsetLeft + p.offsetWidth / 2, py: y - topOf(open_) % 1 + p.offsetHeight / 2, pw: p.offsetWidth, ph: p.offsetHeight, walk: topOf(walk), walkH: walk.offsetHeight, ch: chapters.map(c => topOf(c) + c.offsetHeight / 2), spoken: topOf(spoken), spokenH: spoken.offsetHeight };
   if (W > 900) M.px = p.closest('.lens').offsetLeft + pin.offsetLeft + p.offsetWidth / 2; else M.px = W / 2;
   const row = live() && W > 900 && H >= 620; pro.classList.toggle('row', row);   // on a wide screen the page holds still while the cards of Pro pass by
   M.way = row ? Math.max(0, gives.scrollWidth - gives.clientWidth) : 0; slide.style.height = row ? `${H + M.way}px` : ''; if (!row) { gives.style.transform = ''; } M.slide = topOf(slide);
   stories.forEach(m => { if (W > 900) { m.from = topOf(m.s); m.len = m.s.offsetHeight - 2 * H; } else { m.from = topOf(m.row) - 78 - Math.min(22, Math.max(10, H * .024)); m.len = m.run.offsetHeight || 1; } m.pw = m.lens.offsetWidth; m.ph = m.lens.offsetHeight; m.lt = topOf(m.lens) - topOf(m.s); m.fit = m.s.id === 'pace' ? 9 : Math.max(1, (H - 126) / m.ph); });
   layWay(); grounds(); layLand();
-  says.forEach(s => { s.y = topOf(s.el); s.h = s.el.offsetHeight; });
+  says.forEach(s => { s.y = topOf(s.el); s.h = s.el.offsetHeight; s.stop = s.y + s.h - one('.pin', s.el).offsetHeight - H * .04; });
+  layStops();
 }
 const tells = chapters.map(c => one('.tell', c));
 // ---- The land. One painted place, 2492 points wide with its horizon at 490, in three depths that pass at their own pace: the
@@ -146,15 +154,17 @@ const CAMS = [1180, 1640, 880, 700, 1500];
 // What is seen walks behind the scroll at its own calm pace, so a flick never makes it jump.
 let dayQ = null;
 function dayFilm(y, dt) {
-  const n = chapters.length, goal = clamp((y - M.walk) / (M.walkH - H)) * n;
+  const n = chapters.length; let goal = clamp((y - M.walk) / (M.walkH - H)) * n; { const k = Math.floor(goal); if (k && k < n) goal = Math.max(goal, k + .76); }   // a turn once begun plays to its end: nothing rests half way
   if (dayQ === null || y < M.walk - H || y > M.walk + M.walkH) dayQ = goal;
   if (Math.abs(goal - dayQ) > 1.6) dayQ = goal - Math.sign(goal - dayQ) * 1;   // a jump from the menu shows only the last turn
-  const pace = 1.05 + Math.max(0, Math.abs(goal - dayQ) - .7) * 1.75, step = (goal - dayQ) * Math.min(1, dt * 11);
+  const pace = .85 + Math.max(0, Math.abs(goal - dayQ) - .8) * 1.6, step = (goal - dayQ) * Math.min(1, dt * 11);
   dayQ += Math.max(-dt * pace, Math.min(dt * pace, step)); const moving = Math.abs(goal - dayQ) > .002; if (!moving) dayQ = goal;
   const q = dayQ, k = Math.min(n - 1, Math.floor(q)), f = q - k, first = k === 0;
   const sky = first ? 1 : ease(part(f, 0, .66)), shot = first ? 1 : ease(part(f, .2, .68)), go = first ? 1 : ease(part(f, 0, .24)), come = first ? 1 : ease(part(f, .46, .74)), now = shot > .5 ? k : k - 1;
   skies.forEach((s, i) => { if (i > 1) s.style.opacity = i - 1 < k ? 1 : i - 1 === k ? sky : 0; });
-  screens.forEach((s, i) => { s.style.opacity = i === k ? shot : i === k - 1 && shot < 1 ? 1 : 0; });
+  screens.forEach((s, i) => {   // the next screen slides over the last one, as in the app: never two seen through each other
+    const comes = i === k, goes = i === k - 1 && shot < 1, x = comes ? (1 - shot) * 100 : goes ? -shot * 26 : 0;
+    s.style.cssText = `opacity:${comes ? +(shot > 0) : +goes};z-index:${comes ? 2 : 1};transform:translate3d(${x}%,0,0);clip-path:${x ? `inset(0 ${Math.max(0, x)}% 0 ${Math.max(0, -x)}% round 15.4% / 7.08%)` : 'none'};filter:${goes ? `brightness(${1 - shot * .3})` : 'none'}`; });
   tells.forEach((t, i) => { const o = i === k ? come : i === k - 1 ? 1 - go : 0; t.style.opacity = o; t.style.transform = `translate3d(0,${i === k ? (1 - come) * 26 : -go * 18}px,0)`; t.style.visibility = o ? 'visible' : 'hidden'; });
   on(times, i => i === now); on(chapters, i => i === now);
   travel(q, goal);
@@ -175,6 +185,23 @@ function dayAt(y, dt) {
   for (let i = 1; i < n; i++) skies[i + 1].style.opacity = ease(clamp((u - (i - .75)) / .6));
   walkTo(mix(CAMS[Math.max(0, Math.floor(u) + 1)], CAMS[Math.min(n, Math.floor(u) + 2)] ?? CAMS[n], clamp(u - Math.floor(u))), 0, .4); for (let i = 0; i <= n; i++) fetchLand(i);
 }
+// The iPhone at the top opens like the app does: its paper slides down, and through the screen one sees the land the page stands in.
+const face = one('#open .phone img'); let sheet = null, win, world, glassLand;
+function through(p, s) {
+  if (p < .02 || p > .975) { if (sheet) { sheet.hidden = win.hidden = true; face.style.cssText = face.dataset.css; } return; }
+  if (!sheet) {
+    face.dataset.css = face.style.cssText; sheet = face.cloneNode(); sheet.alt = ''; sheet.classList.add('there', 'sheet'); face.after(sheet);
+    win = Object.assign(document.createElement('div'), { className: 'win', ariaHidden: 'true' }); world = document.createElement('div'); world.className = 'world'; world.append(land_[0].el.cloneNode(true)); win.append(world); face.before(win);
+    glassLand = ['.far-off', '.lit', '.land', '.ground'].map(q => [one(q, world), one(q, land_[0].el)]);
+  }
+  if (sheet.src !== face.src) sheet.src = face.src;
+  sheet.hidden = win.hidden = false; world.style.setProperty('--shade', box.style.getPropertyValue('--shade'));
+  for (const [to, from] of glassLand) { if (to.style.cssText !== from.style.cssText) to.style.cssText = from.style.cssText; if (to.src !== from.src && from.src) to.src = from.src; }
+  one('.ground > img', world).src !== land_[0].pic.src && (one('.ground > img', world).src = land_[0].pic.src);
+  const down = ease(part(p, .12, .46)); face.style.cssText = `clip-path:inset(0 0 57.2% 0);-webkit-mask:linear-gradient(#000 ${43 - down * 30}%,#0000 43%);mask:linear-gradient(#000 ${43 - down * 30}%,#0000 43%);opacity:${1 - ease(part(p, .14, .36))};background:none`;
+  sheet.style.cssText = `background:none;clip-path:inset(43.3% 0 ${down * 57}% 0 round 9% 9% 15.4% 15.4% / 4.1% 4.1% 7.08% 7.08%);transform:translate3d(0,${down * 57}%,0)`;
+  const a = win.getBoundingClientRect(), b = box.getBoundingClientRect(); world.style.width = `${b.width}px`; world.style.height = `${b.height}px`; world.style.transform = `scale(${1 / s}) translate3d(${b.left - a.left}px,${b.top - a.top}px,0)`;
+}
 function draw(y, dt = .016) { under(y);
   const film = live();
   let here = null; links.forEach(l => { if (l.part.getBoundingClientRect().top < H * .4) here = l; }); links.forEach(l => l === here ? l.a.setAttribute('aria-current', 'true') : l.a.removeAttribute('aria-current'));
@@ -182,14 +209,18 @@ function draw(y, dt = .016) { under(y);
   if (y < M.spoken + H) {
     if (dayAt(y, dt)) moving = true;
     if (film) {   // glide to the middle, come closer, and go through the painted sky
-      const p = clamp(y / M.open), a = ease(part(p, .02, .38)), z = ease(part(p, .22, .9)), big = Math.max(W * 1.15 / M.pw, H * 1.15 / (M.ph * .25)), s = Math.pow(big, z), fy = -.25 * M.ph;
-      openTell.style.cssText = `transform:translate3d(${wide() ? -a * 90 : 0}px,${wide() ? 0 : -a * 70}px,0);opacity:${1 - part(p, .05, .3)};visibility:${p > .32 ? 'hidden' : 'visible'}`;
-      const dx = (W / 2 - M.px) * a, dy = (H / 2 - M.py) * a;
-      openLens.style.cssText = `transform:translate3d(${dx}px,${dy + (-fy * s) * z}px,0) scale(${s});opacity:${1 - ease(part(p, .5, .74))};visibility:${p > .75 ? 'hidden' : 'visible'}`;
-      skies[1].style.opacity = ease(part(p, .68, .94)); if (y < M.walk - H) { land_[0].lit.style.opacity = part(p, .05, .3); walkTo(CAMS[0] + p * 40, p * 1.6, 0); if (p > .05) fetchLand(1); }
+      const p = clamp(y / M.open), a = ease(part(p, .02, .34)), z = ease(part(p, .3, .9)), s = Math.pow(Math.max(W * 1.25 / M.pw, H * 1.2 / M.ph), z);
+      openTell.style.cssText = `transform:translate3d(${wide() ? -a * 90 : 0}px,${wide() ? 0 : -a * 70}px,0);opacity:${1 - part(p, .04, .22)};visibility:${p > .24 ? 'hidden' : 'visible'}`;
+      openLens.style.cssText = `transform:translate3d(${(W / 2 - M.px) * a}px,${(H / 2 - M.py) * a}px,0) scale(${s});opacity:${1 - part(p, .9, .97)};visibility:${p > .975 ? 'hidden' : 'visible'}`;
+      skies[1].style.opacity = ease(part(p, .9, 1)); if (y < M.walk - H * .9) { land_[0].lit.style.opacity = part(p, .05, .3); walkTo(CAMS[0] + p * 40, p * 1.6, 0); if (p > .05) fetchLand(1); }
+      through(p, s);
     } else skies[1].style.opacity = clamp((y - H * .3) / (H * .5));
   }
-  if (film) for (const s of says) if (Math.abs(y - s.y) < s.h + H) { const p = part(y, s.y - H * .35, s.y + s.h - H * 1.3) * s.words.length; s.words.forEach((w, i) => w.style.setProperty('--o', mix(.13, 1, clamp(p - i)))); }
+  if (film) for (const s of says) if (Math.abs(y - s.y) < s.h + H) { const p = part(y, s.y - H * .45, s.stop - H * .05) * (s.words.length + .5); s.words.forEach((w, i) => w.style.setProperty('--o', mix(.13, 1, clamp(p - i)))); }
+  if (film && !still) stories.forEach(m => {   // a clip begins when its scene has arrived, and always from the beginning
+    const here = y > m.from - H * .1 && y < m.from + m.len + H * .3; if (here === !!m.here) return; m.here = here;
+    if (here) { if (!m.v.stopped) ready(m.v).then(() => { if (!m.here || m.v.stopped) return; m.held = -1; m.v.currentTime = 0; play(m.v); }); } else { m.v.stopped = false; m.hush(); }
+  });
   if (film && !wide()) stories.forEach(m => { m.lens.style.transform = m.pin.style.transform = ''; m.pin.style.setProperty('--dim', 0); });
   if (film && wide()) stories.forEach(m => {
     if (y < m.from - H * 1.2 || y > m.from + m.len + H * 1.6) return;
@@ -211,7 +242,31 @@ function draw(y, dt = .016) { under(y);
   const r = line.getBoundingClientRect(); if (r.top < H && r.bottom > 0) { const m = stories.find(x => x.s.id === 'fasts'), p = film ? clamp(m.v.currentTime / m.whole * 1.1) : still ? 1 : clamp((H * .92 - r.top) / (H * .42)), n = Math.round(p * beads.length); line.style.setProperty('--p', p); on(beads, i => i < n); $('left').textContent = beads.length - n; $('leftword').textContent = n === 8 ? 'left, and Ramadan has not begun' : n === 7 ? 'fast left' : 'fasts left'; }
   return moving;
 }
-// One loop, awake only while something moves. The scroll itself is always the visitor's own.
+// ---- One swipe, one scene. Each scene of the film has a place where it rests; a swipe never flies past it, the next swipe goes on at once.
+// Under a finger the browser does this itself (scroll snapping); a wheel or trackpad is caught by hand. Below the film the page is free. ----
+let stopsAt = []; const touch = matchMedia('(pointer: coarse)'), marks = document.createElement('div'); marks.className = 'stops'; marks.ariaHidden = 'true'; document.body.append(marks);
+function layStops() {
+  const free = topOf(one('.devices')) - (wide() ? 0 : 56); stopsAt = [];
+  if (live()) { stopsAt.push(0); chapters.forEach((c, i) => stopsAt.push(M.walk + (i ? i + .5 : .3) / chapters.length * (M.walkH - H))); says.forEach(s => stopsAt.push(s.stop)); stories.forEach(m => { if (!wide()) stopsAt.push(topOf(m.s) - 72); stopsAt.push(m.from + m.len * (wide() ? .15 : .3)); }); stopsAt.push(free); }
+  stopsAt = stopsAt.map(Math.round).sort((a, b) => a - b);
+  const snap = live() && touch.matches, up = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0, end = $('main').offsetTop + $('main').offsetHeight + one('footer').offsetHeight;
+  const html = snap ? stopsAt.map((at, i) => `<i style="top:${at + up}px;height:${i === stopsAt.length - 1 ? end - at - up : 1}px"></i>`).join('') : ''; if (marks.innerHTML !== html) marks.innerHTML = html; root.classList.toggle('snap', snap);
+}
+let caught = null, wheelAt = 0, sizes = [];
+addEventListener('wheel', e => {
+  if (!stopsAt.length || touch.matches || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const t = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? H : 1), n = Math.abs(d), pause = t - wheelAt; wheelAt = t; if (!d) return;
+  if (pause > 170) { caught = null; sizes = []; } sizes.push(n); if (sizes.length > 9) sizes.shift();
+  if (caught) {   // the rest of the swipe that brought us here fades away; a new push goes on
+    const low = Math.min(...sizes.slice(0, -1)), age = t - caught.t; if (Math.sign(d) === caught.way && (age < 420 || !(n > low * 1.6 + 6 || age > 1300 && n > 12 && n >= sizes[0] * .97))) { e.preventDefault(); return; }
+    caught.off = true; caught = null; sizes = [n];
+  }
+  const at = scrollY, way = Math.sign(d), next = way > 0 ? stopsAt.find(s => s > at + 3) : stopsAt.findLast(s => s < at - 3); if (next === undefined || Math.abs(next - at) > Math.max(n * 1.5, Math.min(n * 7, H * .45))) return;
+  e.preventDefault(); const c = caught = { t, way }, from = at, far = next - at, long = Math.min(520, Math.max(180, Math.abs(far) * 1.6));   // it glides the last bit
+  const glide = now => { if (c.off) return; const q = clamp((now - t) / long); scrollTo({ top: from + far * out(q), behavior: 'instant' }); if (q < 1) requestAnimationFrame(glide); }; requestAnimationFrame(glide);
+}, { passive: false });
+
+// One loop, awake only while something moves.
 let y = scrollY, awake = false, last = 0;
 const loop = now => {
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
@@ -227,7 +282,7 @@ new ResizeObserver(() => { measure(); wake(); }).observe($('main'));
 // Cards and titles below the film rise as they come into view.
 if (live()) { const seen = new IntersectionObserver(l => l.forEach(({ target: t, isIntersecting: yes }) => { if (yes) { t.classList.add('seen'); seen.unobserve(t); } }), { rootMargin: '0px 0px -8% 0px' }); all('.devices h2, .three, .wall h2, .wall li, .papers .say, .free, .gives > li, .plans div, .ask h2, .ask details, footer h2').forEach(t => { t.classList.add('rise'); t.style.setProperty('--i', [...t.parentElement.children].filter(x => x.tagName === t.tagName).indexOf(t) % 4); seen.observe(t); }); }
 // Links into the day: on a phone its moments share one place on the screen.
-all('a[href^="#c"]').forEach(a => a.addEventListener('click', e => { const i = +a.hash.slice(2) - 1; if (isNaN(i) || a.hash === '#care') return; e.preventDefault(); const n = chapters.length; scrollTo({ top: live() ? M.walk + (i + .84) / n * (M.walkH - H) : wide() ? M.ch[i] - H / 2 : M.walk - 84 + (i + .4) / n * (M.walkH - H * 1.35), behavior: still ? 'auto' : 'smooth' }); }));
+all('a[href^="#c"]').forEach(a => a.addEventListener('click', e => { const i = +a.hash.slice(2) - 1; if (isNaN(i) || a.hash === '#care') return; e.preventDefault(); const n = chapters.length; scrollTo({ top: live() ? stopsAt[i + 1] : wide() ? M.ch[i] - H / 2 : M.walk - 84 + (i + .4) / n * (M.walkH - H * 1.35), behavior: still ? 'auto' : 'smooth' }); }));
 
 // ---- Questions: one open at a time, and the one just touched stays in sight ----
 const asks = all('.ask details');
