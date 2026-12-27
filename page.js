@@ -1,9 +1,11 @@
 // The sky at the top is the one outside: it follows the visitor's own clock.
 const $ = id => document.getElementById(id), one = (q, el = document) => el.querySelector(q), all = (q, el = document) => [...el.querySelectorAll(q)];
 const now = new Date(), h = now.getHours() + now.getMinutes() / 60;
-const hours = [[4.5, 'dusk'], [6.5, 'dawn'], [8, 'sunrise'], [11, 'morning'], [14, 'noon'], [16, 'afternoon'], [17.5, 'gold'], [19.5, 'maghrib'], [25, 'dusk']];
-const asked = new URLSearchParams(location.search).get('sky'), outside = `img/sky-${hours.some(x => x[1] === asked) ? asked : hours.find(x => h < x[0])[1]}.webp`;
-one('.skies .sky').src = outside;
+const hours = [[5, 'last_third'], [7.5, 'fajr'], [9, 'sunrise'], [11.5, 'duha'], [14, 'dhuhr'], [15.7, 'asr'], [16.6, 'sunset'], [17.2, 'maghrib'], [18.2, 'crescent'], [23, 'isha'], [25, 'last_third']];
+const asked = new URLSearchParams(location.search).get('sky'), outside = hours.some(x => x[1] === asked) ? asked : hours.find(x => h < x[0])[1];
+// The iPhone at the top shows the same hour as the sky around it.
+const FACE = { last_third: 'isha', fajr: 'fajr', sunrise: 'fajr', duha: 'dhuhr', dhuhr: 'dhuhr', asr: 'asr', sunset: 'asr', maghrib: 'today', crescent: 'today', isha: 'isha' }, SCREENS = { fajr: 'img/n-fajr.webp?v=17a6bb68', dhuhr: 'img/n-dhuhr.webp?v=13d1d1af', asr: 'img/n-asr.webp?v=c34aad06', isha: 'img/n-isha.webp?v=8f17f120' }, SAID = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', isha: 'Isha' };
+{ const x = one('#open .phone img'), f = FACE[outside], there = () => x.classList.add('there'); if (SCREENS[f]) { x.style.background = 'none'; x.src = SCREENS[f]; x.alt = x.alt.replace('Maghrib', SAID[f]); x.decode().then(there, there); } else there(); }
 const clamp = x => Math.min(1, Math.max(0, x)), on = (list, test) => list.forEach((x, i) => x.classList.toggle('on', test(i))), wide = () => innerWidth > 900;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -50,7 +52,7 @@ const stories = all('.story').map(s => {
 
 // ---- The film: everything that moves with the scroll ----
 const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); }, out = x => 1 - Math.pow(1 - clamp(x), 3), mix = (a, b, x) => a + (b - a) * x, part = (p, a, b) => clamp((p - a) / (b - a));
-const chapters = all('.chapter'), skies = all('.skies > .sky'), screens = all('.hold .phone > img, .hold .phone > video'), times = all('.clock a'), beads = all('.line i'), line = one('.line'), orb = $('orb'), walk = one('.walk');
+const chapters = all('.chapter'), skies = all('.skies > .hour'), screens = all('.hold .phone > img, .hold .phone > video'), times = all('.clock a'), beads = all('.line i'), line = one('.line'), walk = one('.walk');
 const links = all('#menu a').map(a => ({ a, part: one(a.hash) })).sort((x, y) => x.part.compareDocumentPosition(y.part) & 4 ? -1 : 1);
 const open_ = $('open'), openTell = one('#open .tell'), openLens = one('#open .lens'), openPhone = one('#open .phone'), spoken = $('spoken'), says = all('.spoken').map(el => ({ el, words: all('i', el) }));
 // ---- At your own pace: the hills of thread from the Watch, as wide as the page. One line for each count, gold at 33. ----
@@ -106,13 +108,40 @@ function measure() {
   const row = live() && W > 900 && H >= 620; pro.classList.toggle('row', row);   // on a wide screen the page holds still while the cards of Pro pass by
   M.way = row ? Math.max(0, gives.scrollWidth - gives.clientWidth) : 0; slide.style.height = row ? `${H + M.way}px` : ''; if (!row) { gives.style.transform = ''; } M.slide = topOf(slide);
   stories.forEach(m => { if (W > 900) { m.from = topOf(m.s); m.len = m.s.offsetHeight - 2 * H; } else { m.from = topOf(m.row) - 78 - Math.min(22, Math.max(10, H * .024)); m.len = m.run.offsetHeight || 1; } m.pw = m.lens.offsetWidth; m.ph = m.lens.offsetHeight; m.lt = topOf(m.lens) - topOf(m.s); m.fit = m.s.id === 'pace' ? 9 : Math.max(1, (H - 126) / m.ph); });
-  layWay(); grounds();
+  layWay(); grounds(); layLand();
   says.forEach(s => { s.y = topOf(s.el); s.h = s.el.offsetHeight; });
 }
-const tells = chapters.map(c => one('.tell', c)), moonAt = u => {
-  const moon = u > DUSK, p = moon ? clamp((u - DUSK + .1) / 1.8) : clamp((u + .3) / DUSK), x = moon ? 30 + p * 36 : 8 + p * 52;
-  orb.classList.toggle('moon', moon); orb.style.cssText = `--x:${x}%;--y:${moon ? 21 - p * 5 : 30 - Math.sin(p * Math.PI) * 14}%;--sun:${wide() ? (moon ? clamp((u - DUSK) * 3) : clamp((u + .45) * 3) * clamp((DUSK - .1 - u) * 3)) : 0}`;
-};
+const tells = chapters.map(c => one('.tell', c));
+// ---- The land. One painted place, 2492 points wide with its horizon at 490, in three depths that pass at their own pace: the
+// ground follows the camera, the far land less, the sky least. `cam` is where in the land one stands. ----
+const LAND = 2492.4, MID = 1246, PLACES = { fajr: 1640, sunrise: 1500, duha: 1500, dhuhr: 1150, asr: 844, sunset: 844, maghrib: 844, crescent: 844, isha: 480, last_third: 1640 };
+const land_ = skies.map(el => ({ el, sky: one('.far-off', el), lit: one('.lit', el), land: one('.land', el), ground: one('.ground', el), pic: one('.ground > img', el), sea: one('s', el) })), box = one('.skies');
+let Z = 1, SKY = 0, camWas = ''; const SHADE = { isha: .6, last_third: .45, crescent: .85 };   // the darker the hour, the less shade its words need
+const stand = (L, name) => { if (L.name === name) return; L.name = name; L.el.dataset.hour = name; L.here = false; const lit = name === 'last_third' ? '<img class="moon" src="img/moon/15.png?v=837bc665" alt="">' : /sunrise|sunset|maghrib/.test(name) ? '<i class="sun"></i>' : ''; if (L.lit.innerHTML !== lit) L.lit.innerHTML = lit; };
+land_.forEach((L, i) => stand(L, i ? L.el.dataset.hour : outside));
+const fetchLand = i => { const L = land_[i]; if (!L || L.here) return; L.here = true; const at = `img/land/${W <= 900 ? 'm-' : ''}${L.name}-`; const fine = W > 1200 && devicePixelRatio > 1.4 ? `img/land/x-${L.name}-` : at; L.sky.src = at + 'sky.webp'; L.land.src = fine + 'far.webp'; L.pic.src = fine + 'near.webp'; };
+function layLand() {
+  const small = W <= 900, over = small ? 72 : 0, h = small ? H : box.clientHeight; Z = small ? Math.max(h / 800, W / 560) : Math.max(h / 800, W / 1560); SKY = over + h * (small ? .56 : .60);
+  land_.forEach(L => {
+    const from = small ? PLACES[L.name] - 330 : 0, wide_ = small ? 660 : LAND, lay = (el, top, tall) => { el.style.cssText = `width:${wide_ * Z}px;height:${tall * Z}px;top:${SKY + (top - 490) * Z}px`; };
+    if (L.small !== small) { L.small = small; L.here = false; }
+    L.from = from; lay(L.sky, 0, 520); L.sky.style.top = '0'; L.sky.style.height = `${SKY + 30 * Z}px`; lay(L.land, 340, 460); lay(L.ground, 440, 600);
+    L.sea.style.cssText = `left:${(470 - from) * Z}px;top:${80 * Z}px;width:${720 * Z}px;height:${290 * Z}px`; L.lit.style.cssText = `--z:${Z}px;top:${SKY}px;${L === land_[0] && live() && scrollY < 60 ? "opacity:0" : ""}`;
+  });
+  fetchLand(0); camWas = '';
+}
+function walkTo(cam, near = 0, sink = 0) {
+  const key = cam.toFixed(1) + near.toFixed(3) + sink.toFixed(3) + skies.map(s => s.style.opacity).join(); if (key === camWas) return; camWas = key; box.style.setProperty('--shade', land_.reduce((s, L, i) => { const o = i ? +L.el.style.opacity : 1; return s * (1 - o) + (SHADE[L.name] ?? 1) * o; }, 0).toFixed(3)); const small = W <= 900, half = W / 2 / Z;
+  let solid = 0; land_.forEach((L, i) => { if (i && L.el.style.opacity === '1') solid = i; });   // only the light one stands in and its two neighbours are kept ready
+  land_.forEach((L, i) => {
+    const gone = i < solid - 1 || i > solid + 1; L.el.style.visibility = gone ? 'hidden' : 'visible'; if (gone) return;
+    const home = small ? PLACES[L.name] : MID, at = small ? home + Math.max(-1, Math.min(1, (cam - home) / 1200)) * (330 - half - 4) : Math.max(half, Math.min(LAND - half, cam)), x = d => W / 2 - (home + (at - home) * d - L.from) * Z;
+    const put = (el, d, s) => { el.style.transform = `translate3d(${x(d)}px,0,0) scale(${s})`; el.style.transformOrigin = `${W / 2 - x(d)}px ${el === L.ground ? 50 * Z : el === L.land ? 150 * Z : 0}px`; };
+    put(L.sky, .45, 1); put(L.land, .8, 1 + near * .015); put(L.ground, 1, 1 + near * .05);
+    L.lit.style.transform = `translate3d(${x(.8)}px,0,0)`; L.lit.style.setProperty('--sink', i ? sink : 0); L.lit.style.setProperty('--from', L.from);
+  });
+}
+const CAMS = [1180, 1640, 880, 700, 1500];
 // In the film each moment has its stretch of scroll: the old words go, the sky turns, the iPhone changes with it, the new words come, and it rests.
 // What is seen walks behind the scroll at its own calm pace, so a flick never makes it jump.
 let dayQ = null;
@@ -130,7 +159,10 @@ function dayFilm(y, dt) {
   on(times, i => i === now); on(chapters, i => i === now);
   travel(q, goal);
   const inside = y > M.walk - H * .7 && y < M.walk + M.walkH; if ((inside ? now : -1) !== shown) { shown = inside ? now : -1; top_(screens, shown); }
-  moonAt(q ? k - 1 + sky : -1 + ease(part(y, M.walk - H * .9, M.walk)));
+  const u = q ? k + sky : ease(part(y, M.walk - H * .9, M.walk)), a = Math.floor(u), b = Math.min(n, a + 1), rest = q ? (f < .66 && !first ? 0 : (f - (first ? 0 : .66)) / (first ? 1 : .34)) : 0;
+  // It never quite stands still: while one reads, it goes on a few steps.
+  walkTo(mix(CAMS[a], CAMS[b], u - a) + (q - k - .5) * (k % 2 ? 46 : -46) * (q ? 1 : 0), clamp(f) + (k ? 0 : 0), k === 1 ? clamp(sky * .35 + rest * .65) : k > 1 ? 1 : 0);
+  for (let i = 1; i <= n; i++) if (i <= k + 2 || y > M.walk - H * 3 && i <= 2) fetchLand(i);
   if (!k) tells[0].style.opacity = ease(part(y, M.walk - H * .55, M.walk - H * .08)); return moving;
 }
 function dayAt(y, dt) {
@@ -141,7 +173,7 @@ function dayAt(y, dt) {
   on(chapters, i => i === k); on(times, i => i === k); on(screens, i => i === k); travel(k ? k + .45 : 0, 0);
   const inside = y > M.walk - H * .7 && y < M.walk + M.walkH; if ((inside ? k : -1) !== shown) { shown = inside ? k : -1; top_(screens, shown); }
   for (let i = 1; i < n; i++) skies[i + 1].style.opacity = ease(clamp((u - (i - .75)) / .6));
-  moonAt(u);
+  walkTo(mix(CAMS[Math.max(0, Math.floor(u) + 1)], CAMS[Math.min(n, Math.floor(u) + 2)] ?? CAMS[n], clamp(u - Math.floor(u))), 0, .4); for (let i = 0; i <= n; i++) fetchLand(i);
 }
 function draw(y, dt = .016) { under(y);
   const film = live();
@@ -154,7 +186,7 @@ function draw(y, dt = .016) { under(y);
       openTell.style.cssText = `transform:translate3d(${wide() ? -a * 90 : 0}px,${wide() ? 0 : -a * 70}px,0);opacity:${1 - part(p, .05, .3)};visibility:${p > .32 ? 'hidden' : 'visible'}`;
       const dx = (W / 2 - M.px) * a, dy = (H / 2 - M.py) * a;
       openLens.style.cssText = `transform:translate3d(${dx}px,${dy + (-fy * s) * z}px,0) scale(${s});opacity:${1 - ease(part(p, .5, .74))};visibility:${p > .75 ? 'hidden' : 'visible'}`;
-      skies[1].style.opacity = ease(part(p, .68, .94));
+      skies[1].style.opacity = ease(part(p, .68, .94)); if (y < M.walk - H) { land_[0].lit.style.opacity = part(p, .05, .3); walkTo(CAMS[0] + p * 40, p * 1.6, 0); if (p > .05) fetchLand(1); }
     } else skies[1].style.opacity = clamp((y - H * .3) / (H * .5));
   }
   if (film) for (const s of says) if (Math.abs(y - s.y) < s.h + H) { const p = part(y, s.y - H * .35, s.y + s.h - H * 1.3) * s.words.length; s.words.forEach((w, i) => w.style.setProperty('--o', mix(.13, 1, clamp(p - i)))); }
