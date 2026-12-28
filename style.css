@@ -88,7 +88,7 @@ h3{font-weight:650;letter-spacing:-.022em;line-height:1.2}
 /* The Quran on three devices */
 .devices,.wall,.papers,.ask{padding-block:var(--pad)}.devices{background:var(--page)}.devices .wrap,.wall .wrap{margin-top:clamp(36px,4.4vw,64px)}
 .three{position:relative;display:grid;place-items:center;margin-top:clamp(32px,4vw,60px)}.ipad,.duo{background:#0B0907;box-shadow:0 0 0 1px #2E2822,0 0 0 3px #A99E8E,0 44px 60px -40px #1A120CB0}.ipad{width:min(74%,900px);padding:clamp(8px,1.4vw,18px);border-radius:clamp(18px,2.6vw,36px)}.ipad img{width:100%;height:auto;border-radius:clamp(9px,1.4vw,20px)}
-.duo{position:absolute;left:0;bottom:-5%;width:min(44%,530px);padding:clamp(4px,.7vw,9px);border-radius:clamp(16px,2.6vw,34px)}.duo img{width:100%;height:auto;border-radius:clamp(12px,2.1vw,26px)}.three .phone{position:absolute;right:2%;bottom:-7%;width:min(18.5%,210px)}.three+.cost{margin-top:clamp(52px,7vw,104px)}
+.duo{position:absolute;left:0;bottom:-24%;width:min(37%,450px);padding:clamp(4px,.7vw,9px);border-radius:clamp(16px,2.6vw,34px)}.duo img{width:100%;height:auto;border-radius:clamp(12px,2.1vw,26px)}.three .phone{position:absolute;right:3%;bottom:-24%;width:min(17.5%,206px);padding:min(.44%,5px)}.three+.cost{margin-top:clamp(180px,20vw,290px)}
 
 /* Everything that is free */
 .wall{background:var(--sand);padding-bottom:calc(var(--pad)*.9)}.wall ul{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:clamp(28px,3vw,44px)}
@@ -126,7 +126,7 @@ footer{padding:clamp(56px,7vw,96px) 0 26px;overflow:hidden}footer .wrap{margin-t
 .walk{display:block;padding-block:64px}.hold,.lights i:not(:first-child){display:none}.moment,.js .walk .moment{min-height:0;display:block;padding-block:34px}
 .js .walk .moment .tell{opacity:1}.moment .own{display:block;margin:30px auto 0;width:min(66vw,300px)}
 .story .wrap,.flip .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"say" "screen" "steps";grid-template-rows:none;row-gap:34px}.screen .phone{width:min(68vw,310px)}.said{flex-direction:column}
-.papers .wrap,.ask .wrap{grid-template-columns:minmax(0,1fr)}#worn{width:min(66vw,300px)}.ipad{width:100%}.three{padding-bottom:42vw}.duo{bottom:0;width:66%}.three .phone{right:0;bottom:-3%;width:28%}.three+.cost{margin-top:44px}.heads{align-items:flex-start;flex-direction:column}}
+.papers .wrap,.ask .wrap{grid-template-columns:minmax(0,1fr)}#worn{width:min(66vw,300px)}.ipad{width:100%}.three{padding-bottom:49%}.duo{bottom:0;width:58%}.three .phone{right:3%;bottom:0;width:29%;padding:.7%}.three+.cost{margin-top:52px}.heads{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){.wall ul{gap:10px;grid-auto-flow:dense}.wall li,.wall li[class]{min-height:0}.wall li.t-name{grid-column:1/-1;min-height:190px}.wall li.t-prayers,.wall li.t-quran,.wall li.t-feel,.wall li.t-alarm,.wall li.t-widget{grid-column:1/-1}.wall li>img{height:auto;flex:none;aspect-ratio:3/2}.wall li:not(.t-prayers,.t-quran,.t-feel,.t-alarm)>img{aspect-ratio:1}.wall h3{padding:14px 15px 10px;font-size:15.5px}
 .plans{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.plans div{padding:16px 17px}.fives b{gap:9px;font-size:13.5px;width:3.7em}.fives b::before{width:16px;height:15px}.hang{--s:.66}.turns-cards{display:none}footer .btn{width:100%}.plans .best{grid-column:1/-1}}
 @media(max-width:380px){.swatches{gap:14px 2px}.papers .say{min-width:0}.btn.small{padding:0 14px;font-size:15px}.swatches button{font-size:13px}.swatches i{width:44px}.plans dd{font-size:25px}}
