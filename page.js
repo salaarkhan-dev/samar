@@ -133,17 +133,18 @@ const scene = () => { asked = false; if (!document.documentElement.classList.con
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(scene); } };
 film(); scene(); addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { film(); ask(); });
 
-// ---- Calm dhikr: the hills of thread from the Watch, one line for each count, gold at 33 ----
+// ---- Calm dhikr: the land of the Watch, one thread that winds to and fro by hand, a row for each count, the bead at its tip, gold at 33 ----
 const hills = one('.hills');
 if (hills) {
   const beats = hills.dataset.beats.split(',').map(Number), s = hills.closest('.story'), ring = one('.beat', s), mix = (a, b, x) => a + (b - a) * x; let was = '', count = -1;
   const draw = (lines, gold) => { const w = hills.clientWidth, h = hills.clientHeight, r = Math.min(1.5, devicePixelRatio || 1), key = [w, h, lines.toFixed(2), gold.toFixed(2)].join(); if (key === was || !w) return; was = key;
     if (hills.width !== Math.round(w * r) || hills.height !== Math.round(h * r)) { hills.width = Math.round(w * r); hills.height = Math.round(h * r); }
-    const c = hills.getContext('2d'), n = Math.max(40, Math.round(w / 18)), bell = (u, m, z) => Math.exp(-(((u - m) / z) ** 2)); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
+    const c = hills.getContext('2d'), n = Math.max(60, Math.round(w / 9)), bell = (u, m, z) => Math.exp(-(((u - m) / z) ** 2)), rnd = k => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, hand = (q, x) => { const k = Math.floor(x), f = x - k, at = z => rnd(z * 1.37 + q * 91.7) * 2 - 1; return mix(at(k), at(k + 1), f * f * (3 - 2 * f)); }; c.lineCap = c.lineJoin = 'round'; c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
     for (let i = 0; i < 33; i++) { const o = clamp(lines - i); if (!o) break;
-      const d = i / 32, base = h * (.34 + .7 * d ** 1.3), tall = h * (.3 - .13 * d), eleven = (i + 1) % 11 === 0, g = clamp(gold * 1.8 - (1 - d) * .8), to = Math.ceil(n * o), y = u => base - tall * (bell(u, .24 + .1 * Math.sin(d * 4.2 + .3), .14) + 1.05 * bell(u, .74 - .1 * Math.sin(d * 5.1), .17) + .12 * Math.sin(u * 13 + d * 7));
-      c.beginPath(); for (let k = 0; k <= to; k++) c[k ? 'lineTo' : 'moveTo'](k / n * w, y(k / n)); const q = eleven ? 1 : g;
-      c.strokeStyle = `rgba(${mix(251, 227, q)},${mix(243, 165, q)},${mix(228, 92, q)},${mix(.2 + d * .36, .8, q)})`; c.lineWidth = (.8 + d) * (eleven ? 1.3 : 1); c.stroke(); } };
+      const d = i / 32, base = h * (.34 + .7 * d ** 1.3) + hand(77, i * 1.9) * (.6 + 1.8 * d), back = i % 2 === 1, tall = h * (.3 - .13 * d), eleven = (i + 1) % 11 === 0, g = clamp(gold * 1.8 - (1 - d) * .8), to = Math.ceil(n * o), y = u => base - tall * (bell(u, .24 + .1 * Math.sin(d * 4.2 + .3), .14) + 1.05 * bell(u, .74 - .1 * Math.sin(d * 5.1), .17) + .12 * Math.sin(u * 13 + d * 7)) + (hand(i * 3 + 2, u * w / 40) * 1.7 + hand(i * 3 + 9, u * w / 15) * .7) * (.7 + .7 * d);
+      c.beginPath(); for (let k = 0; k <= to; k++) { const u = back ? 1 - k / n : k / n; c[k ? 'lineTo' : 'moveTo'](u * w, y(u)); } const q = eleven ? 1 : g;
+      c.strokeStyle = `rgba(${mix(251, 227, q)},${mix(243, 165, q)},${mix(228, 92, q)},${mix(.2 + d * .36, .8, q)})`; c.lineWidth = (.9 + .9 * d) * (eleven ? 1.35 : 1) * (1 + .25 * hand(5, i * 2.3)); c.stroke();
+      if (lines <= i + 1 && gold <= 0) { const u = back ? 1 - o * .94 - .03 : o * .94 + .03; c.beginPath(); c.arc(u * w, y(u), 3.5 + 2 * d, 0, 7); c.fillStyle = '#E3A55C'; c.fill(); } } };
   s.extra = t => { let n = 0, a = 0; for (const b of beats) if (t >= b) { n++; a = b; } if (n !== count) { if (n > count && count >= 0 && ring) { ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go'); } count = n; }
     if (n > 33) draw(n - 34 + clamp((t - a) / .5), 0); else draw(n ? n - 1 + clamp((t - a) / .5) : 0, clamp((t - beats[32]) / 1.3)); };
   draw(still ? 33 : 11, still ? 1 : 0); addEventListener('resize', () => { was = ''; s.extra(one('video', s).currentTime); });
