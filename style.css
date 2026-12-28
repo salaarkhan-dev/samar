@@ -56,10 +56,10 @@ h3{font-weight:650;letter-spacing:-.022em;line-height:1.2}
 
 /* What one keeps in one's head, and how the tangle comes loose into five prayers */
 .held .pin{display:flex;flex-direction:column;justify-content:center;gap:clamp(36px,7vh,84px);padding-block:var(--pad)}
-.held p{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.6vw,86px);line-height:1.04;letter-spacing:-.022em}.held p span{display:block}.held .quote{color:var(--quiet)}.held .own{margin-top:.36em}.held .own+.own{margin-top:0;color:var(--clay)}
+.held p{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.6vw,86px);line-height:1.04;letter-spacing:-.022em}.held p span{display:block;text-wrap:balance}.held .quote{color:var(--quiet)}.held .own{margin-top:.36em}.held .own+.own{margin-top:0;color:var(--clay)}
 .turns{position:relative;height:clamp(150px,20vh,206px)}.turns>*{position:absolute;inset:auto 0 0}.way .run{width:100%}.to{display:none}
 .fives{display:flex;justify-content:space-between;width:min(880px,100% - 2*var(--gut));margin:-13px auto 0}.fives b{display:grid;justify-items:center;gap:12px;width:4.6em;font-size:clamp(14.5px,1.3vw,18px);font-weight:600}.fives b::before{content:"";width:20px;height:19px;border-radius:52% 48% 50% 50%;background:var(--ink)}.fives b:nth-child(3)::before{background:var(--clay)}
-.film .held{height:300vh;height:300svh}.film .held .pin{position:sticky;top:0;height:100vh;height:100svh;padding-block:86px 26px}.film .held p span{opacity:var(--o,.14)}.film .to{display:block;height:64px;bottom:-52px}
+.film .held{height:300vh;height:300svh}.film .held .pin{position:sticky;top:0;height:100vh;height:100svh;padding-block:96px 84px;gap:clamp(20px,6vh,84px)}.film .held p{font-size:clamp(38px,min(5.6vw,8.6vh),86px)}.film .turns{height:clamp(110px,19vh,206px)}.film .held p span{opacity:var(--o,.14)}.film .to{display:block;height:64px;bottom:-52px}
 .film .turns .from{opacity:calc(1 - var(--late,0))}.film .turns .sketch path{stroke-dasharray:1 1.2;stroke-dashoffset:calc(var(--go,0)*1.02);transition:none}.film .turns .from .sketch circle{opacity:1;transform:none;transition:none}.film .turns .from .run{transform:none}
 .film .to{opacity:var(--late,0)}.film .to .run{transform:none}.film .fives b{opacity:var(--late,0);transform:translateY(calc((1 - var(--late,0))*-16px))}
 
@@ -136,3 +136,4 @@ footer{padding:clamp(56px,7vw,96px) 0 26px;overflow:hidden}footer .wrap{margin-t
 @media(prefers-contrast:more){:root{--quiet:var(--ink);--soft:var(--ink)}.open,.day,.dark,footer{--quiet:#fff;--soft:#fff}.js .step b,.js .step span,
 .js .walk .moment .tell{opacity:1!important}}
 @media(forced-colors:active){.btn,.bar{border:2px solid}}
+@media(max-height:700px){.film .held p{font-size:clamp(34px,min(5.6vw,7.4vh),60px)}.film .held .pin{padding-block:88px 88px;gap:18px}.film .turns{height:104px}}
