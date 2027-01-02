@@ -35,7 +35,7 @@ h3{font-weight:650;letter-spacing:-.022em;line-height:1.2}
 .js .hang .run{transform:scaleX(0);transform-origin:0 50%;transition:transform .5s ease-in}.js .hang .run.r{transition:transform .7s ease-out 1.6s}
 .js .hang.now .sketch path{stroke-dashoffset:0}.js .hang.now .sketch circle{opacity:1;transform:none}.js .hang.now .run{transform:none}
 
-/* The thread of the whole page (page.js?v=1880ed19). The pieces above only hold its place then. */
+/* The thread of the whole page (page.js?v=58aa3488). The pieces above only hold its place then. */
 .thread{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible;color:var(--ink)}.open .thread,.day .thread,.dark .thread,footer .thread{color:var(--light)}.thread path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;display:none}
 .thread circle{fill:currentColor;opacity:0;transform:scale(.3);transform-box:fill-box;transform-origin:center;transition:opacity .25s,transform .45s var(--ease)}.thread .there{opacity:1;transform:none}.thread .bead,.thread .tip{fill:var(--clay)}.open .thread .bead,.day .thread .bead,.dark .thread .bead,footer .thread .bead,.open .tip,.day .tip,.dark .tip,footer .tip{fill:var(--bead)}.thread .tip{transition:opacity .2s}
 .spun section>.hang,.spun footer>.hang{visibility:hidden}section .wrap,footer .wrap,.gives{z-index:1}.gives{position:relative}

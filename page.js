@@ -10,12 +10,13 @@ const DRAWN = JSON.parse(one('#drawn').textContent), NS = 'http://www.w3.org/200
 const noise = (n, x) => { const at = i => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return at(i) * (1 - k) + at(i + 1) * k; };
 const thread = { all: [], ys: [], ls: [], length: 0, tall: 0, at: 0, last: 0, running: false };
 function spin() {
-  const W = document.documentElement.clientWidth, small = W <= 860, pen = small ? 2.3 : 2.7; all('.thread').forEach(x => x.remove()); Object.assign(thread, { all: [], ys: [], ls: [], length: 0 });
+  const W = document.documentElement.clientWidth, small = W <= 860, pen = small ? 2.3 : 2.7; all('.thread').forEach(x => x.remove()); Object.assign(thread, { all: [], ys: [], ls: [], parts: [], length: 0 });
   thread.tall = document.documentElement.scrollHeight; let side = 0, seed = 1, top = 0;   // 0 is the left margin, 1 the right one
   for (const s of all('.open, .day, .story, .devices, .wall, .papers, .pro, .ask, footer')) {
     const box = s.getBoundingClientRect(), H = box.height, wrap = one('.wrap', s).getBoundingClientRect(), edge = wrap.left, m = k => { const x = Math.max(9, Math.min(edge * .5, edge - 26)); return k ? W - x : x; }, sway = Math.min(9, m(0) * .3);
-    const lines = [], beads = []; let way = []; seed += 7; top = box.top + scrollY;
-    const lift = w => { if (way.length > 1) lines.push({ p: way, w }); way = []; }, put = (x, y) => way.push([x, y]);
+    const lines = [], beads = []; let way = [], part3 = 0;   // part3: up to the end of the drawing, and after it
+    let ground = null; seed += 7; top = box.top + scrollY;
+    const lift = w => { if (way.length > 1) lines.push({ p: way, w }); way = []; }, put = (x, y) => way.push([x, y, part3]);
     // Down the margin; behind the iPhone it swings in, as if the iPhone hung on it.
     const phone = one('.screen .phone, .screen .watch, #worn', s)?.getBoundingClientRect(), pull = phone && { y: phone.top - box.top + phone.height * .5, h: phone.height * .2, x: phone.left - box.left + phone.width / 2 };
     const curls = s.matches('.day') ? all('.moment time', s).map(t => t.getBoundingClientRect().top - box.top + 14) : s.matches('.ask, .wall, .devices') && !small ? [H * .55] : [];
@@ -24,7 +25,7 @@ function spin() {
       while (y < y1) { put(x(y), y); if (next.length && y >= next[0]) { next.shift(); const cx = x(y), d = k ? -1 : 1; for (let a = 0; a <= 26; a++) { const w = a / 26 * 2 * Math.PI; put(cx + d * (1 - Math.cos(w)) * r * 1.05, y + Math.sin(w) * r); } } y += 5; } put(x(y1), y1); };
     const hang = one(':scope > .hang', s), draw = hang && DRAWN[hang.dataset.draw];
     if (!hang) { down(side, 0, H); lift(pen); } else {
-      const b = one('.sketch', hang).getBoundingClientRect(), v = one('.sketch', hang).viewBox.baseVal, z = b.width / v.width, X = x => b.left - box.left + (x - v.x) * z, base = b.top - box.top - v.y * z, Y = y => base + y * z;
+      const b = one('.sketch', hang).getBoundingClientRect(), v = one('.sketch', hang).viewBox.baseVal, z = b.width / v.width, X = x => b.left - box.left + (x - v.x) * z, base = b.top - box.top - v.y * z, Y = y => base + y * z; ground = base;
       const to = side ? 0 : 1, open = s.matches('.open'), dir = to ? 1 : -1, r = Math.min(small ? 22 : 44, base * .5), from = open ? -12 : m(side);
       const run = (a, z) => { const n = Math.max(2, Math.round(Math.abs(z - a) / 6)); for (let i = 0; i <= n; i++) { const x = a + (z - a) * i / n, e = Math.min(1, i / 5, (n - i) / 5); put(x, base + (noise(seed, x / 90) * 3 + noise(seed + 4, x / 26) * .9) * e); } };
       const turn = (x, y, a0, a1, q) => { for (let i = 0; i <= 12; i++) { const a = a0 + (a1 - a0) * i / 12; put(x + Math.cos(a) * q, y + Math.sin(a) * q); } };
@@ -34,7 +35,7 @@ function spin() {
       const first = strokes[0].p[0], end = strokes.at(-1).p.at(-1), level = q => Math.abs(q[1] - base) < 14 * z + 6, near = dir > 0 ? b.left - box.left : b.right - box.left, far = dir > 0 ? b.right - box.left : b.left - box.left;
       run(open ? from : from + dir * r, level(first) && Math.abs(first[0] - near) < 40 ? first[0] : near);
       strokes.forEach((q, i) => { if (i || !level(first) || Math.abs(first[0] - near) >= 40) lift(pen); q.p.forEach(c => put(...c)); if (i < strokes.length - 1) lift(pen * q.w); });
-      const until = lines.length; if (!(level(end) && Math.abs(end[0] - far) < 40)) lift(pen);
+      part3 = 1; const until = lines.length; if (!(level(end) && Math.abs(end[0] - far) < 40)) lift(pen);
       const start = way.length ? end[0] : far;
       if (open) { run(start, W + 14); lift(pen); }
       else { const x = m(to); run(start, x - dir * r); turn(x - dir * r, base + r, -Math.PI / 2, to ? 0 : -Math.PI, r);
@@ -52,14 +53,21 @@ function spin() {
     // Into the page: every piece knows where it begins in the whole length.
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'thread'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', W); svg.setAttribute('height', Math.round(H)); const part = { svg, lines: [], beads: [], from: thread.length, tip: null, was: -1 };
     // Every line is cut into short pieces: only the one under the tip is ever drawn again, so the page stays light.
+    const long = [0, 0], gone = [0, 0]; thread.parts.push({ top, H, base: ground, long });
+    lines.forEach(l => l.p.forEach((q, i) => { if (i) long[q[2]] += Math.hypot(q[0] - l.p[i - 1][0], q[1] - l.p[i - 1][1]); }));
     lines.forEach((l, at) => { let d = '', sum = 0, all = 0, px, py, pts = [], ls = []; const from = thread.length, first = part.lines.length;
       const cut = () => { if (sum < .5) return; const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('stroke-width', l.w.toFixed(2)); svg.append(e); part.lines.push({ e, pts, ls, from: thread.length, sum, was: -1 }); thread.length += sum; };
-      l.p.forEach(([x, y], i) => { const step = i ? Math.hypot(x - px, y - py) : 0; sum += step; all += step; d += (i && d ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pts.push([x, y]); ls.push(sum); thread.ys.push(Math.max(thread.ys.at(-1) ?? 0, y + top)); thread.ls.push(from + all); px = x; py = y;
+      l.p.forEach(([x, y, k], i) => { const step = i ? Math.hypot(x - px, y - py) : 0; gone[k] += step; sum += step; all += step; d += (i && d ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pts.push([x, y]); ls.push(sum); thread.ys.push([thread.parts.length - 1, k, long[k] ? gone[k] / long[k] : 1]); thread.ls.push(from + all); px = x; py = y;
         if (sum > 130 && i < l.p.length - 2) { cut(); d = 'M' + x.toFixed(1) + ' ' + y.toFixed(1); sum = 0; pts = [[x, y]]; ls = [0]; } });
       cut(); beads.forEach(q => { if (q.until === at) q.at = from + Math.min(30, all); else if (q.until >= lines.length && at === lines.length - 1) q.at = from + all; }); });
     for (const q of beads) { const e = document.createElementNS(NS, 'circle'); e.setAttribute('cx', q.x.toFixed(1)); e.setAttribute('cy', q.y.toFixed(1)); e.setAttribute('r', q.r.toFixed(1)); if (q.shines) e.setAttribute('class', 'bead'); svg.append(e); part.beads.push({ e, at: q.at ?? thread.length, was: null }); }
     const tip = document.createElementNS(NS, 'circle'); tip.setAttribute('class', 'tip'); tip.setAttribute('r', small ? 5 : 6.5); svg.append(tip); part.tip = tip; part.to = thread.length; (one(':scope > .lights', s) || one(':scope > .hills', s)) ? (one(':scope > .lights', s) || one(':scope > .hills', s)).after(svg) : s.prepend(svg); thread.all.push(part);
   }
+  // How far one has to scroll for every point. A drawing has a long line on little height, so it is not tied to its height:
+  // it begins as its place comes up from below and is done a little above the middle of the screen, at an even pace.
+  const view = innerHeight, P = thread.parts, from = P.map(p => p.base === null ? p.top : Math.max(p.top - view * .35, p.top + p.base - view * .3)); from[0] = 0; from.push(thread.tall);
+  const mid = P.map((p, i) => p.base === null ? from[i + 1] : Math.min(i ? p.top + p.base + view * .27 : view * .92, from[i + 1] - view * .1));
+  let was = 0; thread.ys = thread.ys.map(([i, k, f]) => { const a = k ? mid[i] : from[i], z = k ? from[i + 1] : mid[i]; return was = Math.max(was, a + (z - a) * f); });
 }
 const lay = () => { const L = thread.at;
   for (const p of thread.all) { const k = Math.min(p.to, Math.max(p.from, L)); if (k === p.was) continue; p.was = k; let tip = null;
@@ -67,11 +75,16 @@ const lay = () => { const L = thread.at;
       if (L > l.from && L <= l.from + l.sum) { let a = 0, b = l.ls.length - 1; while (a < b) { const c = a + b >> 1; l.ls[c] < n ? a = c + 1 : b = c; } tip = l.pts[a]; } }
     for (const b of p.beads) { const v = L >= b.at; if (v !== b.was) { b.was = v; b.e.classList.toggle('there', v); } }
     if (tip) { p.tip.setAttribute('cx', tip[0].toFixed(1)); p.tip.setAttribute('cy', tip[1].toFixed(1)); } if (!!tip !== p.shows) { p.shows = !!tip; p.tip.classList.toggle('there', p.shows); } } };
-const aim = () => { const rest = thread.tall - innerHeight - scrollY, y = scrollY + innerHeight * (.7 + .3 * Math.max(clamp(1 - rest / innerHeight), clamp(1.4 - scrollY / 300))); let a = 0, b = thread.ys.length; while (a < b) { const c = a + b >> 1; thread.ys[c] <= y ? a = c + 1 : b = c; } return a ? thread.ls[a - 1] : 0; };
-const draw = now => { const to = aim(), d = to - thread.at, t = Math.min(50, now - thread.last) / 1000; thread.last = now;
-  // A calm hand; when one has scrolled far ahead it hurries, and after a jump it is simply there.
-  if (Math.abs(d) > 9000) thread.at = to - Math.sign(d) * 1600; else { const step = Math.max(1500, Math.abs(d) * 3.4) * t; thread.at = Math.abs(d) <= step ? to : thread.at + Math.sign(d) * step; }
-  lay(); if (Math.abs(to - thread.at) > .5) requestAnimationFrame(draw); else thread.running = false; };
+// The length at a height of the page, even between two points.
+const reach = y => { let a = 0, b = thread.ys.length; while (a < b) { const c = a + b >> 1; thread.ys[c] <= y ? a = c + 1 : b = c; } if (!a) return 0; if (a >= thread.ys.length) return thread.ls[a - 1]; const g = thread.ys[a] - thread.ys[a - 1]; return thread.ls[a - 1] + (thread.ls[a] - thread.ls[a - 1]) * (g > 0 ? Math.min(1, (y - thread.ys[a - 1]) / g) : 0); };
+const aim = () => { const rest = thread.tall - innerHeight - scrollY, y = scrollY + innerHeight * (.7 + .3 * Math.max(clamp(1 - rest / innerHeight), clamp(1.4 - scrollY / 300))); return reach(y); };
+const draw = now => { const to = aim(), t = Math.min(50, now - thread.last) / 1000; thread.last = now;
+  // A calm hand that follows the finger: it eases in and out, and never rushes what is in view. What was scrolled past is
+  // simply there.
+  thread.at = Math.min(reach(scrollY + innerHeight * 1.25), Math.max(reach(scrollY - innerHeight * .1), thread.at)); const left = to - thread.at;
+  const want = Math.sign(left) * Math.min(1700, Math.abs(left) * 2.6), v = thread.v = (thread.v || 0) + (want - (thread.v || 0)) * (1 - Math.exp(-t * 9)), step = v * t;
+  thread.at = Math.abs(left) < 1 || (Math.sign(step) === Math.sign(left) && Math.abs(step) >= Math.abs(left)) ? to : thread.at + step;
+  lay(); if (Math.abs(to - thread.at) > .5) requestAnimationFrame(draw); else { thread.running = false; thread.v = 0; } };
 const pull = () => { if (!thread.running) { thread.running = true; thread.last = performance.now(); requestAnimationFrame(draw); } };
 const weave = () => { spin(); if (still) { thread.at = thread.length; lay(); } else { const to = aim(); if (thread.at > to || to - thread.at > 5000) thread.at = to; lay(); pull(); } };
 document.fonts.ready.then(() => { document.documentElement.classList.add('spun'); weave(); if (!still) addEventListener('scroll', pull, { passive: true }); let was = '', soon; new ResizeObserver(() => { const is = document.documentElement.clientWidth + ' ' + one('main').offsetHeight; if (is === was) return; const first = !was; was = is; if (first) return; clearTimeout(soon); soon = setTimeout(weave, 160); }).observe(one('main')); });
